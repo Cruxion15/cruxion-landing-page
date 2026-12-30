@@ -40,10 +40,10 @@ export default function Learn() {
         />
 
         <div ref={ref} className="mt-12 grid gap-5 lg:grid-cols-[0.8fr_1.2fr]">
-          {/* The video course, flat and grey, its promises crossed out as you read them. */}
+          {/* The video playlist, flat and grey, its promises crossed out as you read them. */}
           <Reveal>
             <div className="h-full rounded-[2rem] bg-white/[0.02] p-6 ring-1 ring-white/5 grayscale sm:p-8">
-              <p className="text-[11px] uppercase tracking-[0.2em] text-white/35">The video course</p>
+              <p className="text-[11px] uppercase tracking-[0.2em] text-white/35">The video playlist</p>
               <div className="mt-4 rounded-2xl bg-white/[0.03] p-4">
                 <p className="text-[13px] text-white/40">Lecture 14 of 212: Hashing, part 3</p>
                 <div className="my-6 flex justify-center">

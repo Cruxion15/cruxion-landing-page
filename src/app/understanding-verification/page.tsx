@@ -85,7 +85,7 @@ export default function UnderstandingVerificationPage() {
               See Understanding Verification in a real classroom
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-text-secondary">
-              Start a pilot with a single course section and see how it
+              Start a pilot with a single class section and see how it
               changes what students actually learn.
             </p>
             <a

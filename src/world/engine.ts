@@ -28,12 +28,20 @@ void main(){
 #ifdef LOOSE
  vec3 irr=mix(vec3(1.05,.78,.56),vec3(1.15,1.12,1.08),day)*(.55+.6*max(0.,dot(normalize(vN),normalize(vec3(-.45,.8,.5)))));
 #else
+ if(far>.5){ // outside the window: lit here, not from a picture, so it is sharp at any size
+  float up=smoothstep(-4.,42.,vP.y), s=max(0.,dot(normalize(vN),normalize(vec3(-.45,.55,.7)))); vec3 b=vC.rgb*vC.rgb, sky=mix(mix(vec3(.05,.08,.3),vec3(.012,.025,.13),up),mix(vec3(.66,.77,.98),vec3(.33,.48,.92),up),day), c;
+  if(vP.z<-90.) c=sky;
+  else if(vC.a>.35) c=mix(vec3(1.,.68,.3),vec3(.6,.74,1.),day);
+  else if(vC.a>.2) c=mix(vec3(1.,.92,.76),vec3(1.,.97,.88),day);
+  else { c=b*mix(vec3(.09,.12,.34)+vec3(.08,.11,.26)*s,vec3(.42,.48,.66)+vec3(.62,.55,.44)*s,day); c=mix(c,sky,.6*smoothstep(18.,85.,-vP.z)); }
+  gl_FragColor=vec4(c,1.);
+  #include <colorspace_fragment>
+  return; }
  vec3 l=mix(texture2D(a,vU).rgb,texture2D(b,vU).rgb,day);
- if(far>.5){ gl_FragColor=vec4(l,1.); return; }
  vec3 irr=l*l*4.*mix(1.12,1.24,day);
 #endif
  vec3 base=vC.rgb*vC.rgb*pow(texture2D(sheet,vA).rgb,vec3(2.2))*dye; float r=vF.x, metal=step(.75,vF.y);
- if(vF.y>.25&&vF.y<.75){ float k=floor((vP.z+20.)/1.52); vec3 g=pow(texture2D(wood,vec2(vP.x*.17+k*.37,(vP.z-vP.y)*.38+k*.21)).rgb,vec3(2.2)); base=g*(.45+.55*base/vec3(.474,.236,.1))*1.12; r+=.22-g.g*.7; }
+ if(vF.y>.25&&vF.y<.75){ float k=floor((vP.z+20.)/1.52); vec2 q=abs(vN.x)>.6?vec2(k*.37,k*.21):vec2(vP.x*.17+k*.37,(vP.z-vP.y)*.38+k*.21); vec3 g=pow(textureGrad(wood,q,dFdx(vP.xx)*.17,dFdy(vP.xx)*.17).rgb,vec3(2.2))*(abs(vN.x)>.6?.6:1.); base=g*(.45+.55*base/vec3(.474,.236,.1))*1.12; r+=.22-g.g*.7; }
  vec3 N=normalize(vN), E=normalize(cameraPosition-vP); if(dot(N,E)<0.) N=-N; float nv=max(dot(N,E),0.);
  for(int i=0;i<2;i++){ vec3 d=lampP[i]-vP; float q=dot(d,d); irr+=lampC[i]*max(0.,dot(N,normalize(d))*.75+.25)/(.12+q); }
  if(vF.x>.97) irr*=mix(1.06,1.5,day); // paper
@@ -57,13 +65,13 @@ export class Room {
   private cable!: T.Mesh; private wire!: T.Mesh; private bulbs!: T.InstancedMesh; private halo!: T.Points; private bead!: T.Sprite; private paths: T.CatmullRomCurve3[] = [];
   private ring!: T.Mesh; private ledGlow!: T.Sprite; private smoke: { s: T.Sprite; v: T.Vector3; age: number }[] = [];
   private hemi = new T.HemisphereLight("#9DB2FF", "#6B4A33", 1); private key = new T.DirectionalLight("#FFC67E", 1); private day = { v: 0 }; private flow = 0; private glow!: T.Texture;
-  private mouse = new T.Vector2(); private sway = new T.Vector2(); private dead = false; private ratio = 1; private slow = 0; private frames = 0; private asleep = false; private tile = { up: 0 };
+  private mouse = new T.Vector2(); private sway = new T.Vector2(); private dead = false; private ratio = 1; private slow = 0; private least = innerWidth < 900 ? 1 : 1.25; private frames = 0; private asleep = false; private tile = { up: 0 };
 
   constructor(public canvas: HTMLCanvasElement, mood: Mood, calm: boolean) {
     this.mood = mood; this.calm = calm; this.day.v = mood === "day" ? 1 : 0;
     this.gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.gl.toneMapping = T.AgXToneMapping; this.gl.toneMappingExposure = 1.12;
-    this.scene.add(this.hemi, this.key); this.ratio = Math.min(devicePixelRatio, innerWidth < 900 ? 1.5 : 1.75);
+    this.scene.add(this.hemi, this.key); this.ratio = Math.min(devicePixelRatio, innerWidth < 900 ? 1.75 : 2);
   }
 
   async load() {
@@ -85,9 +93,9 @@ export class Room {
   private maps: Partial<Record<Mood, Promise<void>>> = {};
   private light(m: Mood) {
     const s = innerWidth * Math.min(2, devicePixelRatio) < 1100 ? "-s" : "", l = new T.TextureLoader();
-    return (this.maps[m] ??= Promise.all(["big", "props", "gear", "lid", "far", "env"].map((k) => l.loadAsync(`/room/${k}-${m}${k === "env" ? "" : s}.webp`).then((t) => {
+    return (this.maps[m] ??= Promise.all(["big", "props", "gear", "lid", "env"].map((k) => l.loadAsync(`/room/${k}-${m}${k === "env" ? "" : s}.webp`).then((t) => {
       if (k === "env") { t.wrapS = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; this.tex[k + m] = t; return; }
-      t.flipY = false; t.generateMipmaps = k === "big" || k === "far"; t.minFilter = !t.generateMipmaps ? T.LinearFilter : T.LinearMipmapLinearFilter; t.anisotropy = 4; this.tex[k + m] = t;
+      t.flipY = false; t.generateMipmaps = k === "big"; t.minFilter = !t.generateMipmaps ? T.LinearFilter : T.LinearMipmapLinearFilter; t.anisotropy = 4; this.tex[k + m] = t;
     }))).then(() => {}));
   }
   private tex: Record<string, T.Texture> = {};
@@ -118,7 +126,7 @@ export class Room {
   private loose: Record<string, T.Mesh<T.BufferGeometry, T.ShaderMaterial>> = {};
   private dayU = { value: 0 }; private high = { value: new T.Vector3() }; private low = { value: new T.Vector3() };
   private edges() {
-    for (const [c, y] of [[this.high, 43.9], [this.low, -31.9]] as const) { const q = new T.Mesh(new T.PlaneGeometry(160, 60), new T.ShaderMaterial({ uniforms: { c }, vertexShader: "void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "uniform vec3 c; void main(){gl_FragColor=vec4(c,1.);}" })); q.position.set(-2, y, c === this.low ? 4.9 : -3.45); this.scene.add(q); }
+    for (const [c, y] of [[this.high, 43.9], [this.low, -31.44]] as const) { const q = new T.Mesh(new T.PlaneGeometry(160, 60), new T.ShaderMaterial({ uniforms: { c }, vertexShader: "void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "uniform vec3 c; void main(){gl_FragColor=vec4(c,1.);}" })); q.position.set(-2, y, c === this.low ? 4.9 : -3.45); this.scene.add(q); }
   }
 
   private wires() {
@@ -128,7 +136,7 @@ export class Room {
       const q = new T.Mesh(new T.TubeGeometry(c, n, r, 10), m); this.scene.add(q); return q;
     };
     const a = curve(A.cable), b = curve(A.wire); this.paths = [a, b]; this.cable = make(a, 0.045, 140); this.wire = make(b, 0.024, 220);
-    const N = 46, g = new T.IcosahedronGeometry(0.085, 0), m = new T.MeshBasicMaterial({ color: "#ffffff" }); this.bulbs = new T.InstancedMesh(g, m, N); const d = new T.Object3D(), pts = new Float32Array(N * 3);
+    const N = 46, g = new T.IcosahedronGeometry(0.08, 3), m = new T.MeshBasicMaterial({ color: "#ffffff" }); this.bulbs = new T.InstancedMesh(g, m, N); const d = new T.Object3D(), pts = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) { b.getPointAt(0.29 + (i / (N - 1)) * 0.7, d.position); d.position.y -= 0.12; d.position.z += 0.04; d.scale.set(1, 1.35, 1); d.updateMatrix(); this.bulbs.setMatrixAt(i, d.matrix); d.position.toArray(pts, i * 3); this.bulbs.setColorAt(i, new T.Color("#5A668F")); }
     const hg = new T.BufferGeometry(); hg.setAttribute("position", new T.BufferAttribute(pts, 3)); hg.setDrawRange(0, 0);
     this.halo = new T.Points(hg, new T.PointsMaterial({ map: this.glow, color: "#FFB65C", size: 1.5, transparent: true, opacity: 0.5, depthWrite: false, blending: T.AdditiveBlending })); this.halo.frustumCulled = this.bulbs.frustumCulled = false; this.scene.add(this.bulbs, this.halo);
@@ -276,7 +284,7 @@ export class Room {
     this.gl.render(this.scene, c); this.lay(i, at.u);
     if (this.shown < 0) { this.shown = i; document.documentElement.dataset.room = "on"; }
     // A slow phone gets fewer pixels, never fewer frames.
-    if (++this.frames > 40 && !this.still) { this.slow = mix(this.slow, ms, 0.06); if (this.slow > 27 && this.ratio > 0.8) { this.ratio = Math.max(0.8, this.ratio * 0.82); this.slow = 16; this.frames = 0; this.gl.setPixelRatio(this.ratio); this.gl.setSize(this.W, this.H, false); } }
+    if (++this.frames > 40 && !this.still) { this.slow = mix(this.slow, ms, 0.06); if (this.slow > 27 && this.ratio > this.least) { this.ratio = Math.max(this.least, this.ratio * 0.85); this.slow = 16; this.frames = 0; this.gl.setPixelRatio(this.ratio); this.gl.setSize(this.W, this.H, false); } }
   };
 
   private q = new T.Vector3();

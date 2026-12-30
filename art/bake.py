@@ -88,14 +88,14 @@ else:
         q = bpy.data.images.new('e', 512, 256); q.colorspace_settings.name = 'Non-Color'; q.pixels.foreach_set(a.ravel()); q.filepath_raw = OUT + f'env-{mode}.png'; q.file_format = 'PNG'; q.save(); print('ENV', mode); sys.exit()
     base = s.cycles.samples
     for g, size in SIZE.items():
-        s.cycles.samples = base * {'far': 4, 'props': 12}.get(g, 1)
+        if g == 'far': continue  # the view outside is lit live in the site, so it stays sharp
+        s.cycles.samples = base * {'props': 12}.get(g, 1)
         o = bpy.data.objects[g]; img = bpy.data.images.new(g, size, size, float_buffer=True)
         for m in o.data.materials:
             t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = img; m.node_tree.nodes.active = t
         bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
         s.render.image_settings.file_format = 'PNG'
-        if g == 'far': bpy.ops.object.bake(type='COMBINED', margin=6, margin_type='EXTEND', use_clear=True); img.save_render(OUT + f'{g}-{mode}.png', scene=s)
-        else:  # light only, stored as sqrt(light / 4) so eight bits are enough
+        if True:  # light only, stored as sqrt(light / 4) so eight bits are enough
             import numpy as np; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=6, margin_type='EXTEND', use_clear=True); a = np.empty(size * size * 4, np.float32); img.pixels.foreach_get(a); a = a.reshape(-1, 4); print('MAX', g, np.percentile(a[:, :3], 99.5)); a[:, :3] = np.sqrt(np.clip(a[:, :3] / 4, 0, 1)); a[:, 3] = 1
             q = bpy.data.images.new(g + 'q', size, size, float_buffer=False); q.colorspace_settings.name = 'Non-Color'; q.pixels.foreach_set(a.ravel()); q.filepath_raw = OUT + f'{g}-{mode}.png'; q.file_format = 'PNG'; q.save()
         print('BAKED', g, mode, flush=True)

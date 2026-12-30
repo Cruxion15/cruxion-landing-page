@@ -54,16 +54,19 @@ def pot(x, y, z, s, seed):
 
 def outside():
     """Seen through the window: the campus across the street, then hills. Built far behind the wall."""
-    box('ground', (70, 60, .2), (-12, 36, -6.2), '#6C7BC9', bevel=0); r = random.Random(7)
+    box('ground', (70, 60, .2), (-12, 36, -6.2), '#7E9A8E', bevel=0); r = random.Random(7)
     def block(n, x, y, w, d, h, c):
-        x -= 3
-        box(n, (w, d, h), (x, y, -6), c, bevel=.06); box(n + 'top', (w + .4, d + .4, .35), (x, y, -6 + h), '#DCE3FF', bevel=.04)
-        for a in range(int(w // 1.3)):
-            for b in range(int(h // 1.5)):
-                lit = r.random() < .55; box(f'{n}w{a}{b}', (.62, .08, .8), (x - w / 2 + .9 + a * 1.25, y - d / 2 - .02, -5.2 + b * 1.45), '#FFD48A' if lit else '#33408F', bevel=0, emit=NIGHT * 1.6 if lit else 0)
+        x -= 3; F = '#EEF1FF'; f = y - d / 2; q = lambda k, size, at, c, e=0: box(f'{n}{k}', size, at, c, bevel=0, emit=e)
+        q('b', (w, d, h), (x, y, -6), c); q('top', (w + .5, d + .5, .3), (x, y, -6 + h), F); q('lip', (w + .2, d + .2, .16), (x, y, -6.16 + h), '#A9B6F0'); N, M = int(w // 1.3), int(h // 1.5); x0 = x - (N - 1) * .625
+        for a in range(N + 1): q(f'p{a}', (.14, .1, h - .16), (x0 - .625 + a * 1.25, f - .04, -6), '#A3B0EE')  # stone ribs between the windows
+        for b in range(M):
+            for a in range(N):  # a frame, a pane, two bars and a sill
+                X, Z, lit = x0 + a * 1.25, -5.2 + b * 1.45, r.random() < .55; k = f'w{a}_{b}'
+                q(k + 'f', (.78, .1, .98), (X, f - .05, Z), F); q(k + 'g', (.62, .04, .82), (X, f - .1, Z + .08), '#FFD48A' if lit else '#5C74CC', 1.6 if lit else 0)
+                q(k + 'v', (.05, .05, .82), (X, f - .12, Z + .08), F); q(k + 'h', (.62, .05, .05), (X, f - .12, Z + .56), F); q(k + 's', (.92, .24, .07), (X, f - .1, Z - .07), F)
     block('campus', -13.5, 22, 13, 5, 9.5, '#8E9DE8'); block('campusR', -3.5, 24, 7, 5, 7, '#7F8FDF'); block('campusL', -25, 24, 9, 5, 6.5, '#7F8FDF')
-    lathe('clock', [(1.5, 0), (1.5, 3.4), (1.9, 3.5), (0.05, 5.6)], (-18.3, 21, 3.2), '#A9B6F3', 4, turn=.5); lathe('face', [(.75, 0), (.75, .1)], (-18.3, 19.9, 5), '#FFF3DA', 40, (90, 0, 0))
-    for n, L, w, a in (('h', .4, .11, 62), ('m', .6, .07, -30)): box('faceh' + n, (w, .04, L), (-18.3, 19.74, 5), '#33408F', (0, a, 0), 0)
+    lathe('clock', [(1.5, 0), (1.5, 3.4), (1.9, 3.5), (0.05, 5.6)], (-18.3, 21, 3.2), '#93A2EA', 4, turn=.5); lathe('clockrim', [(.86, 0), (.86, .06)], (-18.3, 19.94, 4.55), '#EEF1FF', 48, (90, 0, 0)); lathe('face', [(.75, 0), (.75, .1)], (-18.3, 19.9, 4.55), '#FFF3DA', 40, (90, 0, 0))
+    for n, L, w, a in (('h', .4, .11, 62), ('m', .6, .07, -30)): box('faceh' + n, (w, .04, L), (-18.3, 19.74, 4.55), '#33408F', (0, a, 0), 0)
     for i in range(12):
         x, y = -30 + i * 3.3 + r.random(), 14 + r.random() * 4; s = 1 + r.random() * .7
         lathe(f'tr{i}', [(.16, 0), (.12, 1.4)], (x, y, -6), '#6A4A33', 5); lathe(f'tt{i}', [(.3 * s, 0), (1.1 * s, .7 * s), (.8 * s, 1.9 * s), (.05, 2.7 * s)], (x, y, -4.8), ['#3E8A62', '#4C9B70', '#2F7552'], 6)
@@ -73,7 +76,7 @@ def sky():
     box('skyplane', (260, .1, 90), (-12, 95, -14), '#8CA0F0' if not NIGHT else '#27306F', bevel=0, emit=.9 if not NIGHT else .5)
     lathe('moon', [(.05, 0), (1.5, 0), (1.55, .1)], (-9.5, 60, 13.5), '#FFF6E0', 40, (90, 0, 0), emit=1.1)
     for i, (x, z, k) in enumerate(((-33, 15, 1.1), (-21, 11.6, .8), (-14, 17, 1), (-3, 10.5, .9), (8, 15, 1.2), (20, 11, 1))):  # flat-bottomed clouds
-        for j, (dx, r) in enumerate(((-2.3, .8), (-.9, 1.5), (.9, 1.15), (2.2, .7))): lathe(f'cl{i}{j}', [(r * k * math.cos(t * math.pi / 16), r * k * math.sin(t * math.pi / 16)) for t in range(8)], (x + dx * k, 56 + j * .3, z), '#DCE3FF' if not NIGHT else '#3F4B9C', 28)
+        for j, (dx, r) in enumerate(((-2.3, .8), (-.9, 1.5), (.9, 1.15), (2.2, .7))): lathe(f'cl{i}{j}', [(r * k * math.cos(t * math.pi / 16), r * k * math.sin(t * math.pi / 16)) for t in range(8)], (x + dx * k, 56 + j * .3, z), '#FFFFFF', 28)
 
 def books_flat():
     z = 0

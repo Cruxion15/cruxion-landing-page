@@ -65,7 +65,7 @@ html[data-room=on] .cx .tile[aria-disabled=true]:hover { background:none; }
 
 .cx .say { display:none; }
 html[data-room=on] .cx .say { display:block; position:fixed; left:0; top:0; z-index:2; visibility:hidden; pointer-events:none; }
-.cx .say span { position:absolute; left:-24px; bottom:10px; width:max-content; max-width:300px; padding:8px 16px; border-radius:16px 16px 16px 4px; background:var(--w); color:var(--ink); font-size:17px; font-weight:600; line-height:1.35; box-shadow:0 12px 28px -16px #0A0D2A; }
+.cx .say span { white-space:pre-line; position:absolute; left:-24px; bottom:10px; width:max-content; max-width:300px; padding:8px 16px; border-radius:16px 16px 16px 4px; background:var(--w); color:var(--ink); font-size:17px; font-weight:600; line-height:1.35; box-shadow:0 12px 28px -16px #0A0D2A; }
 
 /* The lesson on the laptop: the product's own player (look.css, lesson.css and approved.css in the app). */
 .cx .ide { flex:none; overflow:hidden; border-radius:10px; background:var(--g); }
@@ -142,6 +142,7 @@ html:not([data-room=on]) .cx .ide { zoom:.5; } html:not([data-room=on]) .cx .pg 
   .cx .pic, .cx :is(.sc-shelf) .pic { left:0; right:0; top:46%; }
   .cx .tile { width:52px; height:66px; font-size:34px; } .cx .tiles { gap:4px; padding-bottom:12vh; }
   .cx .sc-run .now { min-height:3.1em; } /* the button must not jump when a line wraps */
+  html[data-room=on] .cx .sc-hero .hint { display:none; }
   .cx .hd { padding:0 12px 0 24px; height:64px; gap:8px; } .cx .hd-s { gap:4px; } .cx .hd nav, .cx .hd .btn.in { display:none; } .cx .hd details { display:block; }
   .cx .course { grid-template-columns:104px 1fr; gap:12px; min-height:108px; } .cx .course img { width:104px; } .cx .course p { font-size:15px; }
   .cx .ft { grid-template-columns:1fr 1fr; padding:48px 24px; } .cx .ft > div { grid-column:1/-1; }

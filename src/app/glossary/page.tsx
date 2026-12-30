@@ -85,7 +85,7 @@ const terms = [
   {
     term: "Pilot",
     definition:
-      "A scoped first deployment of Cruxion, usually starting with a single department or course section, so faculty and students can see the platform in real use before it expands.",
+      "A scoped first deployment of Cruxion, usually starting with a single department or class section, so faculty and students can see the platform in real use before it expands.",
   },
 ];
 
@@ -139,7 +139,7 @@ export default function GlossaryPage() {
               See these ideas in a real classroom
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-text-secondary">
-              Start a pilot with a single course section and see how
+              Start a pilot with a single class section and see how
               Understanding Verification, the tiers, and Cruxion Pulse work
               together.
             </p>

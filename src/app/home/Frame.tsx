@@ -6,7 +6,7 @@ import { COLLEGES, PRICING, SIGN_IN, START } from "../new/links";
 
 /** Runs before anything is painted, so nobody sees the wrong light. */
 const LOOK = `(function(e){var s=null;try{s=localStorage.getItem("cx-look")}catch(x){}if(s?s==="dark":matchMedia("(prefers-color-scheme:dark)").matches)e.classList.add("dark")})(document.currentScript.parentElement)`;
-const NAV: [string, string][] = [["Courses", START], ["Colleges", COLLEGES], ["Pricing", PRICING]];
+const NAV: [string, string][] = [["Learn", START], ["Colleges", COLLEGES], ["Pricing", PRICING]];
 
 export function Frame({ fonts, children }: { fonts: string; children: React.ReactNode }) {
   const el = useRef<HTMLDivElement>(null);

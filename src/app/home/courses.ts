@@ -8,7 +8,7 @@ export const COURSES = [
   { id: "sysdesign", name: "System Design", hue: "#235478", line: "Run a live app, watch requests move, then break it and fix it." },
   { id: "llm-engineer", name: "AI Engineering", hue: "#3A3B7A", line: "See what an AI does with your words, then build on it. Three chapters are open. The rest need an invite." },
   { id: "arduino", name: "Arduino from zero", hue: "#93500F", line: "Wire a real Arduino on a live bench and watch current flow. No kit needed." },
-  { id: "eee", name: "Basic Electrical", hue: "#8E303D", line: "The first-year VTU course, made visible, one circuit at a time." },
+  { id: "eee", name: "Basic Electrical", hue: "#8E303D", line: "The first-year VTU subject, made visible, one circuit at a time." },
   { id: "aptitude", name: "Aptitude", hue: "#47632A", line: "Every topic opens as a picture you can move. Then practice sets." },
   { id: "interview", name: "Interview questions", hue: "#8A3F5C", line: "Build an answer one decision at a time, then see why it works." },
 ];

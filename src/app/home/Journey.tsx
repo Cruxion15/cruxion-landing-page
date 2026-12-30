@@ -86,7 +86,7 @@ export function Journey() {
   useEffect(() => { if (scene !== SHELF) room?.book(-1); else room?.book(book); }, [scene, room, book]);
 
   const L = LINES[step], slip = miss ?? [7, 1], c = COURSES[book], days = layWeek(off);
-  const word = held !== null ? `${NUMS[held]} needs a partner.` : solved ? "6 and 4. That is it." : miss ? `${miss[0]} and ${miss[1]} make ${miss[0] + miss[1]}. Try again.` : `Which two make ${TARGET}?`;
+  const word = held !== null ? `${NUMS[held]} needs a partner.` : solved ? "6 and 4. That is it." : miss ? `${miss[0]} and ${miss[1]} make ${miss[0] + miss[1]}. Try again.` : `I'm Crux.\nTap two that make ${TARGET}.`;
 
   return (
     <div ref={root} className={`jy${flat ? " flat" : ""}`}>
@@ -95,8 +95,8 @@ export function Journey() {
 
       <Scene id="hero">
         <div className="tx">
-          <h1>Write code without a tutorial open.</h1>
-          <p>Here you solve it by hand first. Then your own steps run as real code, one line at a time.</p>
+          <h1>The placement buddy who knows you inside out.</h1>
+          <p>Crux remembers what you can solve, where you slip and how much time you have. So every day starts with the right next step.</p>
           <div className="row">
             {solved ? <button type="button" className="btn next" onClick={() => go(RUN)}><Play /> See it run</button> : <a className="btn" href={START}>Start free</a>}
             {solved ? <button type="button" className="btn line" onClick={again}><Redo /> Again</button> : <span className="hint">Or try one now. Tap two numbers that make {TARGET}.</span>}
@@ -152,7 +152,7 @@ export function Journey() {
             <img src={`/room/covers/${c.id}.svg`} alt="" width={200} height={116} loading="lazy" />
             <div><h3>{c.name}</h3><p>{c.line}</p></div>
           </div>
-          <div className="row"><a className="btn" href={`${APP}/learn?course=${c.id}`}>Open this course <ArrowRight /></a></div>
+          <div className="row"><a className="btn" href={`${APP}/learn?course=${c.id}`}>Start this one <ArrowRight /></a></div>
         </div>
         <div className="pic spines">
           {COURSES.map((k, i) => <Pin key={k.id} room={room} at={A.books[i]} w={42} h={200} scenes={[HERO, SHELF, WEEKS, END]} live={scene === SHELF} book={i} className="spine"><button type="button" style={{ background: room ? undefined : k.hue }} aria-pressed={i === book} onClick={() => show(i)} onFocus={() => show(i)} onPointerEnter={(e) => e.pointerType === "mouse" && show(i)}>{k.name}</button></Pin>)}
