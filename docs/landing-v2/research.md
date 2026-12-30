@@ -11,7 +11,7 @@ Three proofs, each shown and each checked in the app:
 2. **Your slip is kept.** The notebook writes down the pair you got wrong. In the app, Practice says "A fix from three days ago is ready to check".
 3. **Break it for nothing.** Burn an LED on the browser bench. The app's circuit engine has the same burnt state.
 
-Checked and worded with care: certificates come from *workshops*, not courses. A first lesson opens without an account, but running code and later lessons need sign in. Three AI Engineering chapters are open, the rest need an invite. The class list, the certificate and the example slip are labelled as samples.
+Checked and worded with care: the founder chose to leave certificates off the page; the footer keeps the link to check one. A first lesson opens without an account, but running code and later lessons need sign in. Three AI Engineering chapters are open, the rest need an invite. The class list and the example slip are labelled as samples.
 
 ## Skills studied on GitHub
 Read as reference only. No scripts were run and no code was copied. Most were read in part: the opening and the rules. "Unclear" means GitHub shows no standard licence.
@@ -62,4 +62,23 @@ Brilliant, Duolingo, stripe.dev, Henry Heffernan, Igloo, Lusion, Jesse Zhou, and
 - [B, the climb](directions/B.jpg): steps in the air. Could belong to any company.
 - [C, the desk](directions/C.jpg): **chosen.** One student's desk at night or in the morning. Every proof has a real object to live on, and all of them are in one place.
 
-What carries through: the two tiles you pick go to the laptop, light runs down its cable to the Arduino, the LED lights the wire, and the wire lights the shelf, the week, the certificate and the window.
+What carries through: the two tiles you pick go to the laptop, light runs down its cable to the Arduino, the LED lights the wire, and the wire lights the shelf, the week and the window.
+
+## What the founder changed after seeing the first hero
+
+- Logo and words sit on plain page colour, never on the picture.
+- No certificate stop.
+- The bench uses the parts from the app's own circuit lessons.
+- Laptop, wood and desk were rebuilt with real materials: printed keys, metal, grain, reflections. The lid opens when you solve the puzzle.
+- Crux has one even face. This is only in the landing page's copy. The app's Crux still has the lines.
+- The camera goes into the laptop and shows the app's own lesson player, running on the visitor's six numbers.
+
+## Checked on 30 December 2026
+
+| Check | Result |
+|---|---|
+| Slow phone (4x slower processor, 1.6 Mbps): main heading | 0.8 seconds |
+| Slow phone: the room replaces the still picture | 8.4 seconds |
+| Slow phone, scrolling the whole page | 60 frames a second |
+| Things jumping while scrolling, phone | 0.0002 (good is under 0.1) |
+| Download | 1.1 MB on a phone, 2.7 MB on a sharp laptop |

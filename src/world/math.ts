@@ -26,14 +26,17 @@ export function place(y: number, stops: Stop[]) {
 /** The hero puzzle and its program. */
 export const NUMS = [7, 1, 6, 8, 4, 5], TARGET = 10;
 export const pairs = (a: number, b: number) => a + b === TARGET;
-export const CODE = ["def two_sum(nums, target):", "    seen = set()", "    for x in nums:", "        need = target - x", "        if need in seen:", "            return need, x", "        seen.add(x)"];
-export interface Line { line: number; at: number; seen: number[]; say: string }
+/** The answer the app teaches for Two Sum, and one step for every line that runs. */
+export const CODE = ["def two_sum(nums, target):", "    seen = {}", "    for i, x in enumerate(nums):", "        if target - x in seen:", "            return [seen[target - x], i]", "        seen[x] = i", "    return []"];
+export interface Line { line: number; i: number | null; seen: [number, number][]; ok: boolean | null; pair: number[]; say: string }
 export function run(nums = NUMS, target = TARGET): Line[] {
-  const seen: number[] = [], out: Line[] = [{ line: 2, at: -1, seen: [], say: "Start with nothing seen." }];
-  for (let at = 0; at < nums.length; at++) {
-    const x = nums[at], need = target - x;
-    if (seen.includes(need)) { out.push({ line: 5, at, seen: [...seen], say: `${x} needs ${need}. It has seen ${need}.` }, { line: 6, at, seen: [...seen], say: `${need} and ${x}. The same two you tapped.` }); break; }
-    out.push({ line: 5, at, seen: [...seen], say: `${x} needs ${need}. Not seen yet.` }); seen.push(x); out.push({ line: 7, at, seen: [...seen], say: `So it remembers ${x}.` });
+  const seen: [number, number][] = [], out: Line[] = [], add = (line: number, i: number | null, say: string, ok: boolean | null = null, pair: number[] = []) => out.push({ line, i, seen: [...seen], ok, pair, say });
+  add(2, null, "seen is empty. It will remember each number and its place.");
+  for (let i = 0; i < nums.length; i++) {
+    const x = nums[i], hit = seen.find(([n]) => n === target - x);
+    add(3, i, `Next round. i is ${i}. x is ${x}.`);
+    if (hit) { add(4, i, `Is ${target} - ${x} in seen? Yes, so we go in.`, true); add(5, i, `The answer is [${hit[1]}, ${i}]. Those are the places of ${hit[0]} and ${x}. Done.`, null, [hit[1], i]); break; }
+    add(4, i, `Is ${target} - ${x} in seen? No, so we skip it.`, false); seen.push([x, i]); add(6, i, `seen now remembers that ${x} is at place ${i}.`);
   }
   return out;
 }

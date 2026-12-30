@@ -4,7 +4,7 @@ const q: [number, number][] = [[10, 20], [300, 50], [280, 260], [30, 200]], m = 
 const s = [{ a: 0, b: 100 }, { a: 900, b: 1900 }];
 assert.deepEqual(place(500, s), { i: 0, t: 1, u: 0.5 }); assert.deepEqual(place(1400, s), { i: 1, t: 0.5, u: 0 });
 let n = 0; NUMS.forEach((a, i) => NUMS.slice(i + 1).forEach((b) => { if (pairs(a, b)) n++; })); assert.equal(n, 1, "exactly one answer");
-const last = run().at(-1)!; assert.equal(last.line, 6); assert.match(last.say, /^6 and 4/); assert.equal(current(220), 13.6);
+const last = run().at(-1)!; assert.equal(last.line, 5); assert.deepEqual(last.pair, [2, 4]); assert.equal(current(220), 13.6);
 console.log("World checks pass");
 import { layWeek } from "../src/app/home/week.ts";
 const names = (o: number[]) => layWeek(o).plan.map((t) => t?.name[0] ?? "-").join("");

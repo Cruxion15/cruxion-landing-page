@@ -3,19 +3,22 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, Play, Redo } from "@/brand/icons";
 import type { Room } from "@/world/engine";
 import A from "@/world/anchors.json";
-import { CODE, NUMS, TARGET, clamp, current, pairs, run } from "@/world/math";
+import { NUMS, TARGET, clamp, current, pairs, run } from "@/world/math";
 import { APP, COLLEGES, START } from "../new/links";
 import { COURSES } from "./courses";
+import { Lesson } from "./Lesson";
 import { WEEK, layWeek } from "./week";
 
-const LINES = run(), HERO = 0, RUN = 1, SLIP = 2, BENCH = 3, SHELF = 4, WEEKS = 5, PROOF = 6, CLASS = 7, END = 8;
+/** How much of the lesson scene is spent flying into the laptop before the lines start, on wide screens. */
+const INTO = 0.6;
+const LINES = run(), HERO = 0, RUN = 1, SLIP = 2, BENCH = 3, SHELF = 4, WEEKS = 5, END = 7;
 
 /** Real HTML that lies on something in the room. Without the room it is an ordinary block in the picture area. */
-function Pin({ room, at, w, h, scenes, book, className = "", live = true, children }: { room: Room | null; at: number[][]; w: number; h: number; scenes: number[]; book?: number; className?: string; live?: boolean; children: React.ReactNode }) {
+function Pin({ room, at, w, h, scenes, book, lid, className = "", live = true, children }: { room: Room | null; at: number[][]; w: number; h: number; scenes: number[]; book?: number; lid?: boolean; className?: string; live?: boolean; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { if (ref.current) ref.current.inert = !!room && !live; }, [room, live]); // seen from another stop it is scenery, not a control
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the anchors are constants
-  useEffect(() => (room && ref.current ? room.pin(ref.current, at, w, h, scenes, book) : undefined), [room]);
+  useEffect(() => (room && ref.current ? room.pin(ref.current, at, w, h, scenes, book, lid) : undefined), [room, w, h]);
   return <div ref={ref} className={`pin ${className}`} style={{ width: w, height: h }}>{children}</div>;
 }
 function Say({ room, scenes, children }: { room: Room | null; scenes: number[]; children: React.ReactNode }) {
@@ -27,7 +30,7 @@ function Say({ room, scenes, children }: { room: Room | null; scenes: number[]; 
 
 export function Journey() {
   const [room, setRoom] = useState<Room | null>(null), canvas = useRef<HTMLCanvasElement>(null), root = useRef<HTMLDivElement>(null);
-  const [flat, setFlat] = useState(false), [scene, setScene] = useState(0), [step, setStep] = useState(0);
+  const [flat, setFlat] = useState(false), [tall, setTall] = useState(false), [inside, setInside] = useState(false), [scene, setScene] = useState(0), [step, setStep] = useState(0);
   const [held, setHeld] = useState<number | null>(null), [busy, setBusy] = useState(false), [miss, setMiss] = useState<[number, number] | null>(null), [solved, setSolved] = useState<"you" | "crux" | null>(null);
   const [led, setLed] = useState<"off" | "on" | "burnt">("off"), [book, setBook] = useState(0), [off, setOff] = useState<number[]>([]);
 
@@ -52,13 +55,17 @@ export function Journey() {
   // Scroll is the only clock: it says which scene we are in and how far the program has run.
   useEffect(() => {
     let raf = 0; const read = () => { raf = 0; const vh = innerHeight, all = root.current!.querySelectorAll<HTMLElement>("[data-scene]"); let at = 0;
-      all.forEach((s, i) => { if (s.getBoundingClientRect().top < vh * 0.5) at = i; }); setScene(at);
-      const r = all[RUN].getBoundingClientRect(); setStep(Math.min(LINES.length - 1, Math.floor(clamp(-r.top / (r.height - vh)) * LINES.length))); };
+      const soon = innerWidth < innerHeight ? 0.2 : 0.6;
+      // Words wait until the plain area is ready for them, so they never cross the picture.
+      all.forEach((s, i) => { const top = s.getBoundingClientRect().top / vh; if (top < 0.5) at = i; s.querySelector<HTMLElement>(".tx")!.style.opacity = `${1 - clamp((top - 0.04) / soon)}`; }); setScene(at);
+      const upright = innerWidth < innerHeight, dives = !upright && document.documentElement.dataset.room === "on", r = all[RUN].getBoundingClientRect(), t = clamp(-r.top / (r.height - vh)), from = dives ? INTO : 0;
+      setTall(upright); setInside(dives && t > 0.42 && r.bottom > vh * 0.6); setStep(clamp(Math.floor(((t - from) / (1 - from)) * LINES.length), 0, LINES.length - 1)); };
     const on = () => { raf ||= requestAnimationFrame(read); }; read(); addEventListener("scroll", on, { passive: true }); addEventListener("resize", on);
     return () => { cancelAnimationFrame(raf); removeEventListener("scroll", on); removeEventListener("resize", on); };
   }, []);
 
   const go = useCallback((i: number, part = 0) => { const s = root.current!.querySelectorAll<HTMLElement>("[data-scene]")[i], top = s.getBoundingClientRect().top + scrollY; scrollTo({ top: top + part * (s.offsetHeight - innerHeight) + 2, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }, []);
+  const line = (k: number) => { const from = tall || flat ? 0 : INTO; go(RUN, from + ((k + 0.5) / LINES.length) * (1 - from)); };
   const finish = useCallback((by: "you" | "crux", pair: number[]) => { setHeld(null); setSolved(by); if (room) { setBusy(true); room.solve(pair, () => setBusy(false)); } }, [room]);
   const tap = (i: number) => {
     if (busy || solved) return;
@@ -84,6 +91,7 @@ export function Journey() {
   return (
     <div ref={root} className={`jy${flat ? " flat" : ""}`}>
       <canvas ref={canvas} className="world" aria-hidden="true" />
+      <div className="dim" aria-hidden="true"><i className="l" /><i className="r" /><i className="t" /></div>
 
       <Scene id="hero">
         <div className="tx">
@@ -101,16 +109,14 @@ export function Journey() {
       </Scene>
 
       <Scene id="run">
-        <div className="tx">
+        <div className="tx" ref={(el) => { if (el) el.inert = inside; }}>
           <h2>{solved === "you" ? "Your two taps are a program." : "Two taps are a program."}</h2>
-          <p>Every line lights up as it runs, on the same numbers you just saw. Interviewers ask this one. It is called Two Sum.</p>
-          <p className="now" aria-live="polite">{L.say}</p>
-          <div className="row">{step < LINES.length - 1 ? <button type="button" className="btn next" onClick={() => go(RUN, (step + 1.5) / LINES.length)}>Next line <ArrowDown /></button> : <button type="button" className="btn next" onClick={() => go(SLIP)}>What if you slip? <ArrowDown /></button>}</div>
+          <p>This is the lesson as it is in Cruxion. Every line lights up as it runs, on the same numbers you just saw.{!tall && " Interviewers ask this one. It is called Two Sum."}</p>
+          {(tall || flat) && <p className="now" aria-live="polite">{L.say}</p>}
+          <div className="row">{!(tall || flat) ? <button type="button" className="btn next" onClick={() => line(0)}><Play /> Open the lesson</button> : step < LINES.length - 1 ? <button type="button" className="btn next" onClick={() => line(step + 1)}>Next line <ArrowDown /></button> : <button type="button" className="btn next" onClick={() => go(SLIP)}>What if you slip? <ArrowDown /></button>}</div>
         </div>
-        <div className="pic"><Pin room={room} at={A.screen} w={680} h={420} scenes={[HERO, RUN, END]} className={`ide${scene === HERO ? " sleep" : ""}`}>
-          <div className="nums">{NUMS.map((n, i) => <span key={i} className={i === L.at ? "at" : L.line === 6 && L.seen.includes(n) && n + NUMS[L.at] === TARGET ? "hit" : ""}>{n}</span>)}</div>
-          <pre>{CODE.map((t, i) => <code key={i} className={i + 1 === L.line ? "on" : ""}><i>{i + 1}</i>{t}</code>)}</pre>
-          <div className="mem"><b>seen</b>{L.seen.map((n) => <span key={n}>{n}</span>)}{L.line === 6 && <em>returns (6, 4)</em>}</div>
+        <div className="pic"><Pin room={room} at={A.screen} w={tall ? 640 : 1440} h={tall ? 400 : 900} scenes={[HERO, RUN, END]} lid live={inside} className="ide">
+          <Lesson lines={LINES} step={step} mini={tall} live={inside} onNext={() => line(step + 1)} onBack={() => line(step - 1)} onEnd={() => line(LINES.length - 1)} onDone={() => go(SLIP)} />
         </Pin></div>
       </Scene>
 
@@ -164,15 +170,6 @@ export function Journey() {
         </div>
       </Scene>
 
-      <Scene id="proof">
-        <div className="tx">
-          <h2>Proof anyone can check.</h2>
-          <p>Finish a Cruxion workshop and your certificate gets its own page. Whoever you send it to can check it is real in one tap.</p>
-          <div className="row"><a className="btn line" href="/verify">Check a certificate</a></div>
-        </div>
-        <div className="pic"><Pin room={room} at={A.cert} w={540} h={380} scenes={[PROOF, CLASS, END]} className="cert"><b className="word">Crux<span style={{ color: "#357DF1" }}>ion</span></b><p>This certifies that</p><h3>Your name</h3><p>completed the workshop</p><h4>Build with an Arduino</h4><small>Sample certificate</small></Pin></div>
-      </Scene>
-
       <Scene id="class">
         <div className="tx">
           <h2>Bring your whole class.</h2>
@@ -181,7 +178,7 @@ export function Journey() {
             <li><b>Section A, sample</b><span>24 of 60 need help</span></li>
             <li><span>Loops</span><i style={{ width: "82%" }} /><em>Most have it</em></li>
             <li><span>Functions</span><i style={{ width: "61%" }} /><em>Getting there</em></li>
-            <li className="low"><span>Recursion</span><i style={{ width: "28%" }} /><em>Teach this again</em></li>
+            <li className="low"><span>Recursion</span><i style={{ width: "28%" }} /><em>Teach again</em></li>
           </ul>
           <div className="row"><a className="btn" href={COLLEGES}>For colleges <ArrowRight /></a></div>
         </div>

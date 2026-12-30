@@ -1,0 +1,35 @@
+/** Takes the lesson circuit ("First light") out of the app's own drawing code and writes it as solid shapes plus one sheet of printed detail.
+ *  node parts.cjs <main repo> <esbuild path> <playwright path> <sharp folder> -> out/parts.json, out/art.png */
+const [, , APP, ESB, PW, GT] = process.argv, fs = require("fs"), p = require("path"), out = p.join(__dirname, "out"), src = p.join(APP, "packages/circuit/src");
+const SHIM = `export * from "${src}/render/iso.ts?real"; import { rotate } from "${src}/render/iso.ts?real";
+const rec = (globalThis.REC = []); const w = (f, x, y, z) => f.world(x, y, z);
+export const box = (f, x, y, z, a, b, h, color, o = {}) => (rec.push({ k: "box", c: w(f, x + a / 2, y + b / 2, z), s: [a, b, h], r: f.rot, color, top: o.top ?? color, art: o.topArt, left: o.left, front: o.front }), "");
+export const cyl = (f, c, axis, r, len, color, o = {}) => { const d = { "+z": [0, 0, 1], "+x": [1, 0, 0], "-x": [-1, 0, 0], "+y": [0, 1, 0], "-y": [0, -1, 0] }[axis], [a, b] = rotate(d[0], d[1], f.rot); return rec.push({ k: "cyl", c: w(f, ...c), d: [a, b, d[2]], rad: r, len, color, cap: o.cap ?? color, art: o.capArt }), ""; };
+export const dome = (f, c, r, color) => (rec.push({ k: "dome", c: w(f, ...c), rad: r, color }), ""); export const leg = (f, a, b, color = "#c9d1e0", t = 1.5) => (rec.push({ k: "leg", a: w(f, ...a), b: w(f, ...b), color, t }), "");
+export const shadow = () => "", bloom = () => "", spill = () => "";`;
+const MAIN = `import { BUILDS } from "${src}/curriculum"; import { frameOf, propsOf, pinWorld } from "${src}/model"; import { partDef } from "${src}/parts"; import { renderMat } from "${src}/render/scene";
+const c = BUILDS.find((b) => b.slug === "first-light").circuit, parts = {}; for (const q of c.parts) { globalThis.REC.length = 0; partDef(q.type).draw(frameOf(c, q), q.type === "uno" ? { powered: true } : {}, propsOf(q)); parts[q.id] = [...globalThis.REC]; }
+const mat = renderMat(-45, -12, 127, 134).match(/<g transform="[^"]*">(.*)<\\/g>/s)[1];
+module.exports = { parts, mat, wires: c.wires.map((w) => ({ ...w, a: pinWorld(c, w.a), b: pinWorld(c, w.b) })), a12: pinWorld(c, "bb:a12") };`;
+(async () => {
+  await require(ESB).build({ stdin: { contents: MAIN, resolveDir: src, loader: "ts" }, bundle: true, platform: "node", format: "cjs", outfile: out + "/parts.cjs", plugins: [{ name: "solid", setup(b) {
+    b.onResolve({ filter: /iso\.ts\?real$/ }, (a) => ({ path: a.path.replace("?real", "") })); b.onResolve({ filter: /render\/iso$|^\.\/iso$/ }, () => ({ path: "shim", namespace: "shim" })); b.onLoad({ filter: /.*/, namespace: "shim" }, () => ({ contents: SHIM, loader: "ts", resolveDir: src })); } }] });
+  const D = require(out + "/parts.cjs"), PX = 13, arts = []; // PX: pixels per millimetre
+  const add = (o, key, w, h, svg, bg, px = PX) => { arts.push({ o, key, w, h, svg, bg, px }); };
+  const text = (s) => s;
+  for (const list of Object.values(D.parts)) for (const s of list) {
+    if (s.k === "box" && s.art) add(s, "uv", s.s[0], s.s[1], s.art, s.top); if (s.k === "box" && s.left) add(s, "uvL", s.s[1], s.s[2], s.left, s.color); if (s.k === "box" && s.front) add(s, "uvF", s.s[0], s.s[2], s.front, s.color, 9);
+    if (s.k === "cyl" && s.art) add(s, "uv", s.rad * 2, s.rad * 2, `<g transform="translate(${s.rad},${s.rad})">${s.art}</g>`, s.cap);
+  }
+  const mat = { k: "mat" }; add(mat, "uv", 172, 146, `<g transform="translate(45,12)">${D.mat.replace(/#22325c/g, "#33477e").replace(/#16224a/g, "#1d2b5a").replace(/#2c3d6b/g, "#5a6ea8").replace(/#3b4d80/g, "#6a7fbb")}</g>`, "#0f1a3a", 6.5);
+  // The laptop's keys: a real layout, one print for every key.
+  const R = [[["esc", 1.5], ..."123456789".split("").map((n) => ["F" + n, 1]), ["F10", 1], ["F11", 1], ["F12", 1], ["", 1]], [..."`1234567890-=".split("").map((c) => [c, 1]), ["delete", 1.5]], [["tab", 1.5], ..."QWERTYUIOP[]\\".split("").map((c) => [c, 1])], [["caps", 1.8], ..."ASDFGHJKL;'".split("").map((c) => [c, 1]), ["return", 1.7]], [["shift", 2.3], ..."ZXCVBNM,./".split("").map((c) => [c, 1]), ["shift", 2.2]], [["fn", 1], ["ctrl", 1], ["alt", 1], ["cmd", 1.25], ["", 5.25], ["cmd", 1.25], ["alt", 1], ["‹", 0.92], ["ˇ", 0.92], ["›", 0.91]]];
+  const keys = [], U = 31 / 14.5; R.forEach((row, j) => { let x = 0; const h = j ? 2.05 : 1.15; for (const [t, w] of row) { const k = { x: x * U, y: j ? 1.35 + (j - 1) * 2.22 : 0, w: w * U - 0.22, h }; const long = t.length > 1, fs = long ? 0.52 : 0.82; if (t) add(k, "uv", k.w, k.h, `<text x="${long && j ? 0.25 : k.w / 2}" y="${long && j ? k.h - 0.3 : k.h / 2 + fs * 0.36}" text-anchor="${long && j ? "start" : "middle"}" font-size="${fs}" fill="#d5dbee" font-family="Lexend" font-weight="400">${t.replace("<", "&lt;")}</text>`, "#1b1e2a", 26); keys.push(k); x += w; } });
+  const W = 2048, H = 2048; let x = 4, y = 12, rowH = 0; arts.sort((a, b) => b.h * b.px - a.h * a.px); let svg = "";
+  for (const a of arts) { const w = Math.ceil(a.w * a.px), h = Math.ceil(a.h * a.px); if (x + w + 4 > W) { x = 4; y += rowH + 4; rowH = 0; } svg += `<svg x="${x - 1}" y="${y - 1}" width="${w + 2}" height="${h + 2}"><rect width="100%" height="100%" fill="${a.bg}"/></svg><svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${a.w} ${a.h}" preserveAspectRatio="none">${a.svg}</svg>`; a.o[a.key] = [x / W, y / H, (x + w) / W, (y + h) / H]; x += w + 4; rowH = Math.max(rowH, h); }
+  console.log("sheet used", y + rowH, "of", H, "prints", arts.length); if (y + rowH > H) throw new Error("sheet full");
+  const nx = p.join(__dirname, "../.next-v2/static"), css = fs.readdirSync(nx + "/css").map((f) => fs.readFileSync(nx + "/css/" + f, "utf8")).join("\n"); const faces = (css.match(/@font-face\{[^}]*\}/g) || []).map((f) => f.replace(/url\([^)]*media\/([^)]*)\)/, (_, b) => `url(data:font/woff2;base64,${fs.readFileSync(nx + "/media/" + b).toString("base64")})`).replace(/__Lexend_\w+/, "Lexend").replace(/__JetBrains_Mono_\w+/, "JB")).join("\n");
+  const { chromium } = require(PW), b = await chromium.launch({ channel: "chrome" }), g = await b.newPage({ viewport: { width: W, height: H } }); await g.setContent(`<style>${faces} body{margin:0;background:#fff;--cx-mono:JB;--cx-display:Lexend}svg{display:block}</style><svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${svg}</svg>`); await g.evaluate(() => Promise.all([...document.fonts].map((f) => f.load().catch(() => 0)))); await g.waitForTimeout(400); await g.screenshot({ path: out + "/art.png" }); await b.close();
+  const strip = (o) => { delete o.art; delete o.left; delete o.front; return o; }; for (const l of Object.values(D.parts)) l.forEach(strip);
+  fs.writeFileSync(out + "/parts.json", JSON.stringify({ parts: D.parts, wires: D.wires, a12: D.a12, mat, keys })); console.log(Object.entries(D.parts).map(([k, l]) => k + ":" + l.length).join(" "), D.wires.map((w) => w.id + JSON.stringify(w.a.map(Math.round)) + JSON.stringify(w.b.map(Math.round))).join(" "));
+})().catch((e) => { console.error(e.message.slice(0, 1500)); process.exit(1); });

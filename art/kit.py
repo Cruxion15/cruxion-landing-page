@@ -38,9 +38,10 @@ def box(name, size, loc, col, rot=(0, 0, 0), bevel=.012, emit=0, seg=1):
     f = [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
     return mesh(name, v, f, col, loc, rot, bevel, emit, seg)
 
+SIDES = 40; COARSE = ('tr', 'tt', 'hill', 'cl', 'moon', 'ball', 'lap_foot', 'kit_', 'led', 'res', 'xx')
 def lathe(name, prof, loc, col, n=10, rot=(0, 0, 0), bevel=0, emit=0, cap=True, turn=0):
     """prof: [(radius, height)] from the bottom up."""
-    v, f = [], []
+    v, f = [], []; n = max(n, SIDES) if not name.startswith(COARSE) else n
     for r, z in prof:
         for i in range(n): a = 2 * math.pi * (i + turn) / n; v.append((r * math.cos(a), r * math.sin(a), z))
     for j in range(len(prof) - 1):
@@ -49,7 +50,7 @@ def lathe(name, prof, loc, col, n=10, rot=(0, 0, 0), bevel=0, emit=0, cap=True, 
     return mesh(name, v, f, col, loc, rot, bevel, emit)
 
 def tube(name, pts, r, col, n=6, loc=(0, 0, 0), res=5):
-    cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = max(0, n // 4); cu.resolution_u = res
+    cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = max(3, n // 4); cu.resolution_u = res
     s = cu.splines.new('BEZIER'); s.bezier_points.add(len(pts) - 1)
     for b, p in zip(s.bezier_points, pts): b.co = p; b.handle_left_type = b.handle_right_type = 'AUTO'
     o = bpy.data.objects.new(name, cu); bpy.context.collection.objects.link(o); o.location = loc; cu.materials.append(mat(col)); return o

@@ -2,13 +2,14 @@
 Everything in the baked set is built here; moving things (Crux, number tiles, LED glow) live in the site."""
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from kit import *
+import gear
 
 WALL = ['#AFBDF6', '#A5B4F2', '#B9C5F9', '#9DADEE', '#AAB8F4']; WOOD = ['#B78559', '#AE7C51', '#BF8E62', '#A87649']
 HUES = [('Python from zero', '#2A6147'), ('C from zero', '#0D6460'), ('DSA from zero', '#3146B4'), ('SQL from zero', '#7A3170'), ('DSA for interviews', '#5A4392'), ('System Design', '#235478'), ('AI Engineering', '#3A3B7A'),
         ('Arduino from zero', '#93500F'), ('Basic Electrical', '#8E303D'), ('Aptitude', '#47632A'), ('Interview questions', '#8A3F5C')]
-CABLE = [(4.1, 1.0, .06), (4.6, 1.7, .06), (5.6, 2.35, .06), (7.0, 2.2, .06), (8.6, 1.5, .06), (9.15, .85, .1), (9.4, .42, .24)]
+CABLE = [(4.6, 1.05, .085), (5.1, 1.35, .07), (6.6, 2.35, .06), (9.2, 2.45, .06), (12.2, 2.15, .06), (14.0, 1.5, .06), (14.15, .3, .07), (13.6, -.1, .16), (12.93, -.118, .285)]
 NIGHT = 1
-WIRE = [(11.6, .67, .3), (13.0, 2.2, .45), (13.35, 3.2, 3), (13.2, 3.15, 7.75), (10.4, 3.1, 7.65), (7.6, 3.1, 7.95), (5.0, 3.1, 7.6), (2.4, 3.1, 8.0), (-.4, 3.1, 7.7), (-3.4, 3.1, 8.1), (-6.6, 3.1, 8.75), (-9.6, 3.05, 7.9), (-10.4, 2.8, 6.9)]
+WIRE = [(12.86, -2.06, .3), (13.9, -2.25, .1), (15.2, -.9, .06), (15.1, 1.7, .06), (14.3, 3.1, .5), (13.35, 3.2, 3), (13.2, 3.15, 7.75), (10.4, 3.1, 7.65), (7.6, 3.1, 7.95), (5.0, 3.1, 7.6), (2.4, 3.1, 8.0), (-.4, 3.1, 7.7), (-3.4, 3.1, 8.1), (-6.6, 3.1, 8.75), (-9.6, 3.05, 7.9), (-10.4, 2.8, 6.9)]
 WIN = (-16.6, 1.2, -10.8, 6.4)  # x0, z0, x1, z1
 
 def desk():
@@ -39,11 +40,16 @@ def window():
     pot(x0 + 1.0, 2.75, z0 - .05, 1.0, 3)
 
 def pot(x, y, z, s, seed):
-    r = random.Random(seed); lathe(f'pot{seed}', [(.26 * s, 0), (.38 * s, .55 * s), (.42 * s, .55 * s), (.42 * s, .66 * s), (.34 * s, .66 * s)], (x, y, z), ['#D98A5B', '#CC7D4F', '#E0966A'], 8)
+    r = random.Random(seed); lathe(f'pot{seed}', [(.26 * s, 0), (.38 * s, .55 * s), (.42 * s, .55 * s), (.42 * s, .66 * s), (.34 * s, .66 * s)], (x, y, z), '#C97B4E', 8)
     for i in range(9):
         a = i * 2.4; L = (.8 + r.random() * .5) * s; o = .25 + r.random() * .45
-        v = [(0, 0, 0), (.11 * s, L * .3 * o, L * .5), (0, L * o * .9, L), (-.11 * s, L * .3 * o, L * .5), (0, L * .3 * o + .06, L * .47)]
-        mesh(f'leaf{seed}{i}', v, [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], ['#3E8A62', '#4C9B70', '#2F7552'], (x, y, z + .6 * s), (0, 0, math.degrees(a)))
+        v, f, M = [], [], 9
+        for j in range(M + 1):
+            u = j / M; w = .17 * s * math.sin(math.pi * min(.98, u * .93 + .05)) ** .8; Y = L * o * u ** 1.5; Z = L * (u - .28 * o * u ** 3)
+            v += [(-w, Y + w * .35, Z), (-w * .5, Y + w * .06, Z - .01), (0, Y - w * .1, Z - .02), (w * .5, Y + w * .06, Z - .01), (w, Y + w * .35, Z)]
+        for j in range(M):
+            for q in range(4): f.append((5 * j + q, 5 * j + q + 1, 5 * j + q + 6, 5 * j + q + 5))
+        mesh(f'leaf{seed}{i}', v, f, '#3E8A62' if i % 3 else '#357A55', (x, y, z + .6 * s), (0, 0, math.degrees(a)))
 
 def outside():
     """Seen through the window: the campus across the street, then hills. Built far behind the wall."""
@@ -68,14 +74,6 @@ def sky():
     for i in range(6):
         for k in range(3): lathe(f'cl{i}{k}', [(.3, 0), (1.6 - k * .3, .5), (1.2 - k * .2, 1.3), (.2, 1.8)], (-44 + i * 11 + k * 1.7 + r.random() * 2, 56, 8 + r.random() * 9), ['#DCE3FF', '#E9EEFF', '#CFD8FF'] if not NIGHT else ['#3F4B9C', '#4754A8', '#384390'], 7)
 
-def laptop():
-    x, y = 2.7, .7; M = '#D9DEF0'
-    box('lap_base', (3.7, 2.5, .13), (x, y, .03), M, bevel=.03, seg=2); box('lap_deck', (3.3, 1.15, .01), (x, y + .48, .155), '#B4BDDC', bevel=0)
-    for r in range(4):
-        for c in range(12): box(f'key{r}{c}', (.235, .225, .035), (x - 1.485 + c * .27, y + .88 - r * .27, .16), '#262B48', bevel=.012)
-    box('pad', (1.15, .72, .008), (x, y - .72, .158), '#C2CAE4', bevel=0)
-    box('lap_lid', (3.7, .1, 2.42), (x, y + 1.28, .14), M, (-11, 0, 0), .03, seg=2); box('lap_bezel', (3.58, .02, 2.3), (x, y + 1.225, .2), '#171B36', (-11, 0, 0), .01)
-
 def books_flat():
     z = 0
     for i, (c, w, d, h, a) in enumerate([('#8E303D', 2.3, 1.7, .36, 4), ('#235478', 2.1, 1.6, .28, -6), ('#F0E4CC', 1.9, 1.5, .24, 9)]):
@@ -89,18 +87,18 @@ def book(n, w, d, h, c, loc, a=0):
 
 def coffee(x, y):
     """A steel tumbler in its davara: filter coffee, as it should be."""
-    S = ['#C9D0E6', '#BAC3DE', '#D8DEF0']
+    S = '#D3D8E6'
     lathe('davara', [(.42, 0), (.5, .1), (.62, .42), (.66, .44), (.6, .42), (.46, .1)], (x, y, 0), S, 14, cap=False); lathe('davfloor', [(.47, 0), (.47, .06)], (x, y, .03), '#A9B3D2', 14)
     lathe('tumbler', [(.3, 0), (.36, .85), (.42, .88), (.42, .9), (.35, .87), (.33, .72)], (x, y, .1), S, 14, cap=False); lathe('brew', [(.335, 0), (.335, .02)], (x, y, .8), '#9A6236', 14)
 
 def cup(x, y):
-    lathe('cup', [(.36, 0), (.42, 1.0), (.38, 1.0), (.33, .1)], (x, y, 0), ['#3D4FB5', '#4658C2', '#3547A8'], 6, cap=False); lathe('cupf', [(.35, 0), (.35, .05)], (x, y, .02), '#262B48', 6)
+    lathe('cup', [(.36, 0), (.42, 1.0), (.38, 1.0), (.33, .1)], (x, y, 0), '#3D4FB5', 6, cap=False); lathe('cupf', [(.35, 0), (.35, .05)], (x, y, .02), '#262B48', 6)
     for i, (c, a, b) in enumerate((('#F5BE76', 9, 4), ('#D94F4F', -8, 7), ('#F3F5FF', 3, -10), ('#4C9B70', -12, -6))): lathe(f'pen{i}', [(.045, 0), (.045, 1.5), (.01, 1.68)], (x + .1 * math.sin(i * 1.7), y + .1 * math.cos(i * 1.7), .08), c, 6, (a, b, 0))
 
 def lamp(x, y):
     G = '#F0B65C'; N = '#262B48'; lathe('lampb', [(.75, 0), (.75, .1), (.3, .2)], (x, y, 0), N, 10); a, b, c = (x, y, .2), (x + .95, y + .35, 2.5), (x - .55, y - .3, 4.35)
     tube('arm1', [a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), b], .06, N); tube('arm2', [b, ((b[0] + c[0]) / 2, (b[1] + c[1]) / 2, (b[2] + c[2]) / 2), c], .06, N)
-    lathe('joint', [(.13, -.1), (.13, .1)], b, G, 8, (90, 0, 0)); o = lathe('shade', [(.72, -.62), (.3, .1), (.17, .36)], c, [G, '#E8A84A', '#F6C473'], 9, (0, 26, 0), cap=False)
+    lathe('joint', [(.13, -.1), (.13, .1)], b, G, 8, (90, 0, 0)); o = lathe('shade', [(.72, -.62), (.3, .1), (.17, .36)], c, G, 9, (0, 26, 0), cap=False)
     lathe('bulb', [(.06, .2), (.2, .02), (.22, -.12), (.1, -.28)], c, '#FFF1CF', 8, (0, 26, 0), emit=3)
     return c
 
@@ -117,25 +115,6 @@ def notebook(x, y):
     for i in range(11): v = -1.35 + i * .27; tube(f'ring{i}', [(-.1, v, .06), (0, v, .24), (.1, v, .06)], .018, '#8892B8', 4, (x, y, 0), 3)
     lathe('pencil', [(.0, 0), (.07, .2), (.07, 2.0), (.07, 2.12), (.07, 2.3)], (x - 1.9, y - 1.95, .08), '#F0B65C', 6, (90, 0, 78))
 
-def bench(x, y):
-    """Arduino, breadboard, LED, button. Pins are where they are on the real ones, near enough to recognise."""
-    box('mat', (5.2, 3.3, .04), (x + .6, y, 0), '#2F6F5C', bevel=.03)
-    box('uno', (1.55, 1.2, .07), (x - .9, y + .35, .12), '#2468B8', bevel=.015); box('usb', (.38, .34, .24), (x - 1.6, y + .6, .17), '#C9D0E6'); box('jack', (.4, .28, .24), (x - 1.55, y, .17), '#171B36'); box('chip', (.72, .17, .08), (x - .55, y + .13, .19), '#171B36')
-    box('hdrT', (1.1, .1, .17), (x - .7, y + .87, .19), '#171B36'); box('hdrB', (.9, .1, .17), (x - .6, y - .16, .19), '#171B36'); lathe('xtal', [(.07, 0), (.07, .09)], (x - 1.1, y + .3, .19), '#C9D0E6', 8)
-    bx, by = x + 1.75, y; box('bread', (2.5, 1.7, .2), (bx, by, .05), '#F6F7FC', bevel=.02); box('gutter', (2.3, .07, .01), (bx, by, .245), '#C6CCDF', bevel=0)
-    for c, yy in (('#D94F4F', .77), ('#3D6FD0', .53), ('#D94F4F', -.53), ('#3D6FD0', -.77)): box(f'rail{yy}', (2.3, .018, .006), (bx, by + yy, .25), c, bevel=0)
-    v, f = [], []
-    for i in range(22):
-        for yy in (.71, .6, .42, .34, .26, .18, .1, -.1, -.18, -.26, -.34, -.42, -.6, -.71):
-            X, Y = bx - 1.1 + i * .105, by + yy; k = len(v); v += [(X - .018, Y - .018, 0), (X + .018, Y - .018, 0), (X + .018, Y + .018, 0), (X - .018, Y + .018, 0)]; f.append((k, k + 1, k + 2, k + 3))
-    mesh('holes', v, f, '#8089A8', (0, 0, .2525))
-    for i, (x0, c) in enumerate(((-.12, '#D9DEF0'), (.0, '#D9DEF0'))): tube(f'leg{i}', [(bx + .55 + x0, by + .3, .2), (bx + .55 + x0, by + .3, .5)], .014, c, 4)
-    box('btn', (.34, .34, .14), (bx - .45, by - .02, .25), '#262B48', bevel=.02); lathe('btncap', [(.12, 0), (.12, .08)], (bx - .45, by - .02, .39), '#D94F4F', 10)
-    tube('res', [(bx + .1, by + .3, .26), (bx + .13, by + .3, .36), (bx + .38, by + .3, .36), (bx + .41, by + .3, .26)], .012, '#C9D0E6', 4); lathe('resb', [(.045, 0), (.055, .04), (.04, .1), (.055, .16), (.045, .2)], (bx + .16, by + .3, .36), ['#E3C08F', '#93500F', '#D94F4F'], 8, (0, 90, 0))
-    for n, c, a, b, h in (('j1', '#D94F4F', (x - .45, y + .87), (bx + .1, by + .42), .75), ('j2', '#262B48', (x - .75, y - .16), (bx + .55, by - .6), .6), ('j3', '#F0B65C', (x - .3, y + .87), (bx - .45, by + .26), .95)):
-        tube(n, [(*a, .3), (a[0] + (b[0] - a[0]) * .25, a[1] + (b[1] - a[1]) * .25 + .1, h), (a[0] + (b[0] - a[0]) * .75, a[1] + (b[1] - a[1]) * .75, h * .95), (*b, .24)], .032, c, 6)
-    tube('usbcable', CABLE, .05, '#262B48', 6)
-
 def shelf():
     z, x0, x1 = 5.2, 5.6, 13.0; box('shelf', (x1 - x0, 1.35, .18), ((x0 + x1) / 2, 2.7, z), '#B78559', bevel=.03)
     for x in (x0 + .7, x1 - .7): mesh(f'br{x}', [(-.06, 0, 0), (.06, 0, 0), (.06, -1, 0), (-.06, -1, 0), (-.06, 0, -.8), (.06, 0, -.8)], [(0, 1, 2, 3), (0, 3, 4), (1, 5, 2), (3, 2, 5, 4), (0, 4, 5, 1)], '#262B48', (x, 3.35, z))
@@ -151,9 +130,6 @@ def planner():
     for i in range(7):
         c, r = (i, 0) if i < 4 else (i - 4, 1); X, Z = x + .72 + c * 1.16 + r * .35, z + 1.4 - r * 1.2; box(f'day{i}', (.98, .02, 1.02), (X, 3.14, Z), ['#FFFFFF', '#FCEBD3', '#E1E7FF'][i % 3], (0, (i * 37 % 7) - 3, 0), 0); lathe(f'pin{i}', [(.06, 0), (.06, .06)], (X, 3.12, Z + .92), '#D94F4F' if i % 2 else '#3D6FD0', 8, (90, 0, 0))
 
-def certificate():
-    x, z = -6.6, 5.8; box('cf', (3.1, .14, 2.3), (x, 3.2, z), '#262B48', bevel=.04); box('cp', (2.8, .02, 2.0), (x, 3.12, z + .15), '#FCFAF3', bevel=0)
-
 def lights_string():
     """The wire that carries the light from the bench to the window."""
     pts = WIRE
@@ -163,20 +139,16 @@ def clutter():
     # headphones standing on their cups, front left, close to the camera
     x, y = -9.6, -2.2; N = '#262B48'
     for s in (-1, 1):
-        lathe(f'ear{s}', [(.46, 0), (.52, .1), (.46, .3), (.26, .36)], (x + s * .72, y, .52), ['#3D4FB5', '#4658C2'], 9, (0, s * 84, 0)); lathe(f'pad{s}', [(.36, -.16), (.46, -.08), (.44, .02)], (x + s * .72, y, .52), N, 9, (0, s * 84, 0))
+        lathe(f'ear{s}', [(.46, 0), (.52, .1), (.46, .3), (.26, .36)], (x + s * .72, y, .52), '#3D4FB5', 9, (0, s * 84, 0)); lathe(f'pad{s}', [(.36, -.16), (.46, -.08), (.44, .02)], (x + s * .72, y, .52), N, 9, (0, s * 84, 0))
     tube('band', [(x - .98, y, .7), (x - .9, y, 1.35), (x, y, 1.95), (x + .9, y, 1.35), (x + .98, y, .7)], .085, N, 8)
-    # phone, sticky notes, a college ID on its lanyard, two crumpled first tries
+    # phone, sticky notes, a college ID on its lanyard
     box('phone', (.75, 1.5, .08), (-3.05, -2.9, 0), N, (0, 0, 14), .03); box('phones', (.67, 1.4, .006), (-3.05, -2.9, .081), '#8DA2F0', (0, 0, 14), 0)
     for i, c in enumerate(('#F9CF95', '#A9BAFF', '#FCEBD3')): box(f'sticky{i}', (.9, .9, .05), (4.9 + i * .05, -2.7 + i * .04, i * .05), c, (0, 0, 8 - i * 7), 0)
     box('id', (.85, 1.2, .03), (-1.2, 1.6, .01), '#FFFFFF', (0, 0, -24), .01); box('idh', (.85, .3, .004), (-1.02, 2.0, .041), '#3146B4', (0, 0, -24), 0); box('idp', (.34, .4, .004), (-1.2, 1.62, .041), '#A9BAFF', (0, 0, -24), 0)
     tube('lanyard', [(-.96, 2.15, .04), (-.5, 2.8, .05), (.4, 2.75, .04), (.55, 2.1, .04), (-.1, 1.9, .05), (-.94, 2.18, .06)], .035, '#D94F4F', 4)
-    r = random.Random(3)
-    for i, (x, y, q) in enumerate(((13.6, -2.6, .34), (14.4, -1.7, .28), (-12.4, -1.6, .3))):
-        o = lathe(f'ball{i}', [(.1 * q, 0), (.8 * q, .35 * q), (q, .95 * q), (.75 * q, 1.6 * q), (.1 * q, 1.95 * q)], (x, y, 0), ['#FCFAF3', '#EDE8DA', '#F6F1E4'], 7)
-        for v in o.data.vertices: v.co += Vector([(r.random() - .5) * .3 * q for _ in 'xyz']); v.co.z = max(0, v.co.z)
 
 def build():
-    desk(); wall(); window(); outside(); sky(); laptop(); books_flat(); coffee(-2.15, -.9); cup(-10.6, .9); c = lamp(5.15, 1.9); notebook(6.6, -1.0); bench(11.1, -.2); shelf(); planner(); certificate(); clutter(); lights_string(); return c
+    desk(); wall(); window(); outside(); sky(); gear.laptop(); books_flat(); coffee(-2.15, -.9); cup(-10.6, .9); c = lamp(5.15, 1.9); notebook(6.6, -1.0); gear.bench(); tube('usbcable', CABLE, .05, '#262B48', 6); shelf(); planner(); clutter(); lights_string(); return c
 
 def lights(mood, c):
     if mood == 'night':
