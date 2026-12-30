@@ -70,7 +70,7 @@ What carries through: the two tiles you pick go to the laptop, light runs down i
 - No certificate stop.
 - The bench uses the parts from the app's own circuit lessons.
 - Laptop, wood and desk were rebuilt with real materials: printed keys, metal, grain, reflections. The lid opens when you solve the puzzle.
-- Crux has one even face. This is only in the landing page's copy. The app's Crux still has the lines.
+- Crux has one even face. The app's Crux got the same face afterwards (main repo, branch claude/landing-rebuild-reference-f4d04b).
 - The camera goes into the laptop and shows the app's own lesson player, running on the visitor's six numbers.
 
 ## Checked on 30 December 2026
