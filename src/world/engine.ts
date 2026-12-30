@@ -10,7 +10,6 @@ import { SHOTS, type Shot } from "./shots";
 import { NUMS, clamp, ease, mix, onto, place, type P2, type Stop } from "./math";
 
 export type XYZ = [number, number, number];
-export type Mood = "night" | "day";
 /** Blender's axes to three's. */
 export const V = ([x, y, z]: number[] | XYZ) => new T.Vector3(x, z, -y);
 const GOLD = "#F5BE76", rad = Math.PI / 180;
@@ -22,36 +21,35 @@ interface Tag { el: HTMLElement; at: () => T.Vector3; scenes: number[]; on: bool
    fin: x is roughness, y is 0 for plain, .5 for wood, 1 for metal. */
 const ROOM_V = `attribute vec4 tint; attribute float book; attribute vec2 art, fin; uniform float pull[12]; centroid varying vec2 vU,vA; varying vec2 vF; varying vec4 vC; varying vec3 vP,vN;
 void main(){ vU=uv; vA=art; vF=fin; vC=tint; vec3 p=position; if(book>=0.){ int b=int(book+.5); p.z+=pull[b]*.55; p.y+=pull[b]*.05; } vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; vN=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*w; }`;
-const ROOM_F = `uniform sampler2D a,b,sheet,wood,seeA,seeB; uniform float day,far,shut; uniform vec3 high,low,lampP[2],lampC[2],emit,dye; centroid varying vec2 vU,vA; varying vec2 vF; varying vec4 vC; varying vec3 vP,vN;
-vec3 look(vec3 d,float r){ vec2 q=vec2(.5+atan(d.x,-d.z)*.1591549,.5+asin(clamp(d.y,-1.,1.))*.3183099); vec3 e=mix(textureLod(seeA,q,r*6.).rgb,textureLod(seeB,q,r*6.).rgb,day); return e*e*8.; }
+const ROOM_F = `uniform sampler2D a,sheet,wood,see; uniform float far,shut; uniform vec3 high,low,lampP[2],lampC[2],emit,dye; centroid varying vec2 vU,vA; varying vec2 vF; varying vec4 vC; varying vec3 vP,vN;
+vec3 look(vec3 d,float r){ vec2 q=vec2(.5+atan(d.x,-d.z)*.1591549,.5+asin(clamp(d.y,-1.,1.))*.3183099); vec3 e=textureLod(see,q,r*6.).rgb; return e*e*8.; }
 void main(){
 #ifdef LOOSE
- vec3 irr=mix(vec3(1.05,.78,.56),vec3(1.15,1.12,1.08),day)*(.55+.6*max(0.,dot(normalize(vN),normalize(vec3(-.45,.8,.5)))));
+ vec3 irr=vec3(1.15,1.12,1.08)*(.55+.6*max(0.,dot(normalize(vN),normalize(vec3(-.45,.8,.5)))));
 #else
  if(far>.5){ // outside the window: lit here, not from a picture, so it is sharp at any size
-  float up=smoothstep(-4.,42.,vP.y), s=max(0.,dot(normalize(vN),normalize(vec3(-.45,.55,.7)))); vec3 b=vC.rgb*vC.rgb, sky=mix(mix(vec3(.36,.24,.42),vec3(.045,.07,.24),up),mix(vec3(.66,.77,.98),vec3(.33,.48,.92),up),day), c;
+  float up=smoothstep(-4.,42.,vP.y), s=max(0.,dot(normalize(vN),normalize(vec3(-.45,.55,.7)))); vec3 b=vC.rgb*vC.rgb, sky=mix(vec3(.66,.77,.98),vec3(.33,.48,.92),up), c;
   if(vP.z<-90.) c=sky;
-  else if(vC.a>.35) c=mix(vec3(1.,.68,.3),vec3(.6,.74,1.),day);
-  else if(vC.a>.2) c=mix(vec3(1.,.92,.76),vec3(1.,.97,.88),day);
-  else { c=b*mix(vec3(.15,.17,.36)+vec3(.14,.14,.24)*s,vec3(.42,.48,.66)+vec3(.62,.55,.44)*s,day); c=mix(c,sky,.6*smoothstep(18.,85.,-vP.z)); }
-  if(vC.r>.97&&vC.b<.95&&vC.a<.05) c=mix(vec3(1.,.86,.6),c,day); // the clock is lit in the evening
+  else if(vC.a>.35) c=vec3(.6,.74,1.);
+  else if(vC.a>.2) c=vec3(1.,.97,.88);
+  else { c=b*(vec3(.42,.48,.66)+vec3(.62,.55,.44)*s); c=mix(c,sky,.6*smoothstep(18.,85.,-vP.z)); }
   gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
   return; }
- vec3 l=mix(texture2D(a,vU).rgb,texture2D(b,vU).rgb,day);
- vec3 irr=l*l*4.*mix(1.12,1.24,day); irr=mix(mix(vec3(dot(irr,vec3(.3,.59,.11))),irr,.5)*vec3(1.12,1.14,1.2)+vec3(.075,.085,.12),irr,day); // evening: soft and even, never orange
+ vec3 l=texture2D(a,vU).rgb;
+ vec3 irr=l*l*4.*1.24;
 #endif
  vec3 base=vC.rgb*vC.rgb*pow(texture2D(sheet,vA).rgb,vec3(2.2))*dye; float r=vF.x, metal=step(.75,vF.y);
  if(vF.y>.25&&vF.y<.75){ float k=floor((vP.z+20.)/1.52); vec2 q=abs(vN.x)>.6?vec2(k*.37,k*.21):vec2(vP.x*.17+k*.37,(vP.z-vP.y)*.38+k*.21); vec3 g=pow(textureGrad(wood,q,dFdx(vP.xx)*.17,dFdy(vP.xx)*.17).rgb,vec3(2.2))*(abs(vN.x)>.6?.6:1.); base=g*(.45+.55*base/vec3(.474,.236,.1))*1.12; r+=.22-g.g*.7; }
  vec3 N=normalize(vN), E=normalize(cameraPosition-vP); if(dot(N,E)<0.) N=-N; float nv=max(dot(N,E),0.);
  for(int i=0;i<2;i++){ vec3 d=lampP[i]-vP; float q=dot(d,d); irr+=lampC[i]*max(0.,dot(N,normalize(d))*.75+.25)/(.12+q); }
- if(vF.x>.97) irr*=mix(1.06,1.5,day); // paper
+ if(vF.x>.97) irr*=1.5; // paper
  float lum=dot(irr,vec3(.3,.59,.11)); if(shut>0.&&abs(vP.x-2.7)<1.8&&abs(vP.z+.65)<1.31&&vP.y>.125&&vP.y<.2) irr*=1.-.5*shut;
  vec3 F0=mix(vec3(.04),base,metal), F=F0+(max(vec3(1.-r),F0)-F0)*pow(1.-nv,5.);
- vec3 c=base*irr*mix(1.,.38,metal)+look(reflect(-E,N),r)*F*mix(1.-r*.75,1.,metal)*smoothstep(-.12,.5,lum)+vC.rgb*vC.rgb*vC.a*mix(4.,1.5,day)+emit*(.35+.65*base);
+ vec3 c=base*irr*mix(1.,.38,metal)+look(reflect(-E,N),r)*F*mix(1.-r*.75,1.,metal)*smoothstep(-.12,.5,lum)+vC.rgb*vC.rgb*vC.a*1.5+emit*(.35+.65*base);
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
- gl_FragColor.rgb=mix(vec3(dot(gl_FragColor.rgb,vec3(.3,.59,.11))),gl_FragColor.rgb,mix(.86,1.24,day)); gl_FragColor.rgb=pow(max(gl_FragColor.rgb,0.),vec3(mix(1.04,1.2,day)))*1.12;
+ gl_FragColor.rgb=mix(vec3(dot(gl_FragColor.rgb,vec3(.3,.59,.11))),gl_FragColor.rgb,1.24); gl_FragColor.rgb=pow(max(gl_FragColor.rgb,0.),vec3(1.2))*1.12;
  #include <colorspace_fragment>
  gl_FragColor.rgb=mix(gl_FragColor.rgb,high,smoothstep(8.6,13.4,vP.y)); gl_FragColor.rgb=mix(gl_FragColor.rgb,low,smoothstep(-1.2,-1.9,vP.y));
 }`;
@@ -59,17 +57,17 @@ const AJAR = 0.8; // how far the lid is closed while the reader is still thinkin
 
 export class Room {
   scene = new T.Scene(); cam = new T.PerspectiveCamera(28, 1, 0.5, 220); gl: T.WebGLRenderer; crux!: Performer;
-  tiles: T.Group[] = []; mood: Mood; calm: boolean; lit = false; burnt = false; still = false;
+  tiles: T.Group[] = []; calm: boolean; lit = false; burnt = false; still = false;
   private uni = { a: { value: new T.Texture() }, b: { value: new T.Texture() } };
   private mats: Record<string, T.ShaderMaterial> = {}; private pull = { value: new Float32Array(12) }; private want = new Float32Array(12);
   private pins: Pin[] = []; private tags: Tag[] = []; private stops: Stop[] = []; private W = 1; private H = 1; private y = 0; private shown = -1;
   private cable!: T.Mesh; private wire!: T.Mesh; private bulbs!: T.InstancedMesh; private halo!: T.Points; private bead!: T.Sprite; private paths: T.CatmullRomCurve3[] = [];
   private ring!: T.Mesh; private ledGlow!: T.Sprite; private smoke: { s: T.Sprite; v: T.Vector3; age: number }[] = [];
-  private hemi = new T.HemisphereLight("#9DB2FF", "#6B4A33", 1); private key = new T.DirectionalLight("#FFC67E", 1); private day = { v: 0 }; private flow = 0; private glow!: T.Texture;
+  private hemi = new T.HemisphereLight("#9DB2FF", "#6B4A33", 1); private key = new T.DirectionalLight("#FFC67E", 1); private flow = 0; private glow!: T.Texture;
   private mouse = new T.Vector2(); private sway = new T.Vector2(); private dead = false; private ratio = 1; private slow = 0; private least = innerWidth < 900 ? 1 : 1.25; private frames = 0; private asleep = false; private tile = { up: 0 };
 
-  constructor(public canvas: HTMLCanvasElement, mood: Mood, calm: boolean) {
-    this.mood = mood; this.calm = calm; this.day.v = mood === "day" ? 1 : 0;
+  constructor(public canvas: HTMLCanvasElement, calm: boolean) {
+    this.calm = calm;
     this.gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.gl.toneMapping = T.AgXToneMapping; this.gl.toneMappingExposure = 1.12;
     this.scene.add(this.hemi, this.key); this.ratio = Math.min(devicePixelRatio, innerWidth < 900 ? 1.75 : 2);
@@ -77,7 +75,7 @@ export class Room {
 
   async load() {
     const g = new GLTFLoader(); g.setMeshoptDecoder(MeshoptDecoder);
-    const [room, crux] = await Promise.all([g.loadAsync("/room/room.glb"), g.loadAsync("/room/crux.glb"), this.light(this.mood), this.prints()]);
+    const [room, crux] = await Promise.all([g.loadAsync("/room/room.glb"), g.loadAsync("/room/crux.glb"), this.light(), this.prints()]);
     if (this.dead) return;
     this.glow = dot(); this.build(room.scene); this.edges(); this.wires(); this.puzzle(); this.bench();
     this.crux = new Performer(crux, this.calm); this.scene.add(this.crux.root);
@@ -85,19 +83,18 @@ export class Room {
     addEventListener("resize", this.resize); addEventListener("pointermove", this.move, { passive: true }); gsap.ticker.add(this.tick);
   }
 
-  private sheet!: T.Texture; private wood!: T.Texture; private see = { a: { value: new T.Texture() }, b: { value: new T.Texture() } };
+  private sheet!: T.Texture; private wood!: T.Texture; private see = { value: new T.Texture() };
   private lampP = { value: [new T.Vector3(), new T.Vector3()] }; private lampC = { value: [new T.Vector3(), new T.Vector3()] }; private shut = { value: AJAR }; private lid = new T.Group();
   private async prints() {
     const s = innerWidth * Math.min(2, devicePixelRatio) < 1100 ? "-s" : "", l = new T.TextureLoader(); [this.sheet, this.wood] = await Promise.all([l.loadAsync(`/room/art${s}.webp`), l.loadAsync("/room/wood.webp")]);
     this.sheet.flipY = false; this.sheet.anisotropy = 8; this.wood.wrapS = this.wood.wrapT = T.RepeatWrapping; this.wood.anisotropy = 8;
   }
-  private maps: Partial<Record<Mood, Promise<void>>> = {};
-  private light(m: Mood) {
+  private light() {
     const s = innerWidth * Math.min(2, devicePixelRatio) < 1100 ? "-s" : "", l = new T.TextureLoader();
-    return (this.maps[m] ??= Promise.all(["big", "props", "gear", "lid", "env"].map((k) => l.loadAsync(`/room/${k}-${m}${k === "env" ? "" : s}.webp`).then((t) => {
-      if (k === "env") { t.wrapS = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; this.tex[k + m] = t; return; }
-      t.flipY = false; t.generateMipmaps = k === "big"; t.minFilter = !t.generateMipmaps ? T.LinearFilter : T.LinearMipmapLinearFilter; t.anisotropy = 4; this.tex[k + m] = t;
-    }))).then(() => {}));
+    return Promise.all(["big", "props", "gear", "lid", "env"].map((k) => l.loadAsync(`/room/${k}-day${k === "env" ? "" : s}.webp`).then((t) => {
+      if (k === "env") { t.wrapS = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; this.tex[k] = t; return; }
+      t.flipY = false; t.generateMipmaps = k === "big"; t.minFilter = !t.generateMipmaps ? T.LinearFilter : T.LinearMipmapLinearFilter; t.anisotropy = 4; this.tex[k] = t;
+    })));
   }
   private tex: Record<string, T.Texture> = {};
 
@@ -118,14 +115,14 @@ export class Room {
       for (let i = 0; i < n; i++) p.fromBufferAttribute(E.normal, i).applyMatrix3(nm).normalize().toArray(nor, i * 3);
       const pair = (q?: T.BufferAttribute | T.InterleavedBufferAttribute) => { const o = new Float32Array(n * 2); if (q) for (let i = 0; i < n; i++) { o[i * 2] = q.getX(i); o[i * 2 + 1] = q.getY(i); } return new T.BufferAttribute(o, 2); };
       const g = new T.BufferGeometry(); g.setIndex(m.geometry.index); g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setAttribute("normal", new T.BufferAttribute(nor, 3)); g.setAttribute("art", pair(E.uv)); g.setAttribute("fin", pair(E.uv1)); g.setAttribute("uv", pair(E.uv2)); g.setAttribute("tint", new T.BufferAttribute(tint, 4)); g.setAttribute("book", new T.BufferAttribute(book, 1));
-      const t = this.tex[k + this.mood], v = this.tex["env" + this.mood]; this.see.a.value = this.see.b.value = v;
-      const mat = new T.ShaderMaterial({ vertexShader: ROOM_V, fragmentShader: ROOM_F, defines: move ? { LOOSE: 1 } : {}, side: T.DoubleSide, uniforms: { a: { value: t }, b: { value: t }, sheet: { value: this.sheet }, wood: { value: this.wood }, seeA: this.see.a, seeB: this.see.b, day: this.dayU, far: { value: k === "far" ? 1 : 0 }, shut: this.shut, pull: this.pull, high: this.high, low: this.low, lampP: this.lampP, lampC: this.lampC, emit: { value: new T.Vector3() }, dye: { value: new T.Vector3(1, 1, 1) } } });
+      const t = this.tex[k]; this.see.value = this.tex.env;
+      const mat = new T.ShaderMaterial({ vertexShader: ROOM_V, fragmentShader: ROOM_F, defines: move ? { LOOSE: 1 } : {}, side: T.DoubleSide, uniforms: { a: { value: t }, sheet: { value: this.sheet }, wood: { value: this.wood }, see: this.see, far: { value: k === "far" ? 1 : 0 }, shut: this.shut, pull: this.pull, high: this.high, low: this.low, lampP: this.lampP, lampC: this.lampC, emit: { value: new T.Vector3() }, dye: { value: new T.Vector3(1, 1, 1) } } });
       const q = new T.Mesh(g, mat); q.frustumCulled = false; if (move) { this.loose[k] = q; q.position.copy(V(A.spots[k as "r1"])); } else this.mats[k] = mat;
       if (k === "lid") { const h = V(A.hinge); g.translate(-h.x, -h.y, -h.z); this.lid.position.copy(h); this.lid.add(q); this.scene.add(this.lid); } else this.scene.add(q);
     });
   }
   private loose: Record<string, T.Mesh<T.BufferGeometry, T.ShaderMaterial>> = {};
-  private dayU = { value: 0 }; private high = { value: new T.Vector3() }; private low = { value: new T.Vector3() };
+  private high = { value: new T.Vector3() }; private low = { value: new T.Vector3() };
   private edges() {
     for (const [c, y] of [[this.high, 43.9], [this.low, -31.44]] as const) { const q = new T.Mesh(new T.PlaneGeometry(160, 60), new T.ShaderMaterial({ uniforms: { c }, vertexShader: "void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "uniform vec3 c; void main(){gl_FragColor=vec4(c,1.);}" })); q.position.set(-2, y, c === this.low ? 4.9 : -3.45); this.scene.add(q); }
   }
@@ -220,8 +217,7 @@ export class Room {
   pin(el: HTMLElement, at: number[][], w: number, h: number, scenes: number[], book?: number, lid?: boolean) { const p: Pin = { el, at: at.map(V), w, h, scenes, book, lid, on: false }; this.pins.push(p); this.shown = -1; return () => { this.pins = this.pins.filter((q) => q !== p); }; }
   tag(el: HTMLElement, at: () => T.Vector3, scenes: number[]) { const t: Tag = { el, at, scenes, on: false }; this.tags.push(t); return () => { this.tags = this.tags.filter((q) => q !== t); }; }
 
-  setMood(m: Mood) { if (m === this.mood) return; this.mood = m; void this.light(m).then(() => { if (this.dead || this.mood !== m) return; for (const k in this.mats) { const u = this.mats[k].uniforms, n = this.tex[k + "night"], d = this.tex[k + "day"]; u.a.value = n ?? d; u.b.value = d ?? n; } this.see.a.value = this.tex.envnight ?? this.tex.envday; this.see.b.value = this.tex.envday ?? this.tex.envnight; gsap.to(this.day, { v: m === "day" ? 1 : 0, duration: this.calm ? 0 : 1.1, ease: "power1.inOut", onUpdate: () => this.tint() }); }); }
-  private tint() { const d = this.day.v; this.dayU.value = d; this.hemi.color.set("#8EA2FF").lerp(new T.Color("#EAF0FF"), d); this.hemi.groundColor.set("#8E8CA8").lerp(new T.Color("#E6DDDA"), d); this.hemi.intensity = mix(1.55, 2.0, d); this.key.color.set("#FFEBD6").lerp(new T.Color("#FFF1DC"), d); this.key.intensity = mix(2.0, 1.5, d); const rgb = (n: string, m: string, v: T.Vector3) => { const h = (x: string, i: number) => parseInt(x.slice(1 + i * 2, 3 + i * 2), 16) / 255; v.set(...([0, 1, 2].map((i) => mix(h(n, i), h(m, i), d)) as XYZ)); }; rgb("#1C3C9C", "#A9BBF2", this.high.value); rgb("#0E1433", "#6E7FC4", this.low.value); }
+  private tint() { this.hemi.color.set("#EAF0FF"); this.hemi.groundColor.set("#E6DDDA"); this.hemi.intensity = 2; this.key.color.set("#FFF1DC"); this.key.intensity = 1.5; const rgb = (x: string, v: T.Vector3) => v.set(...([0, 1, 2].map((i) => parseInt(x.slice(1 + i * 2, 3 + i * 2), 16) / 255) as XYZ)); rgb("#A9BBF2", this.high.value); rgb("#6E7FC4", this.low.value); }
 
   resize = () => {
     this.W = this.canvas.clientWidth || innerWidth; this.H = this.canvas.clientHeight || innerHeight; this.gl.setPixelRatio(this.ratio); this.gl.setSize(this.W, this.H, false); this.cam.aspect = this.W / this.H;
@@ -269,9 +265,9 @@ export class Room {
     const g = i + at.u, viaCable = this.flowTarget > 0 ? clamp(g - 1.0, 0, 2) / 2 : 0, wire = this.lit ? clamp((g - 3.05) / 2.9) : 0;
     this.flow = mix(this.flow, wire, 1 - Math.exp(-dt * 4)); const cu = (this.cable.material as T.ShaderMaterial).uniforms.head; cu.value = mix(cu.value, viaCable, 1 - Math.exp(-dt * 5)); (this.wire.material as T.ShaderMaterial).uniforms.head.value = this.flow > 0.001 ? 0.2 * clamp(this.flow * 12) + 0.8 * this.flow : 0;
     const N = this.bulbs.count, on = Math.round(this.flow * N); if (on !== this.halo.geometry.drawRange.count) { const x = new T.Color("#FFD9A0"), o = new T.Color("#5A668F"); for (let k = 0; k < N; k++) this.bulbs.setColorAt(k, k < on ? x : o); this.bulbs.instanceColor!.needsUpdate = true; this.halo.geometry.setDrawRange(0, on); }
-    (this.halo.material as T.PointsMaterial).opacity = mix(0.55, 0.28, this.day.v);
+    (this.halo.material as T.PointsMaterial).opacity = 0.28;
     // The parts seat themselves in the order the lesson gives, as the reader arrives.
-    this.lid.rotation.x = this.shut.value; const on1 = 1 - clamp(this.shut.value / 1.2), sc = this.open(V(A.screen[0]).lerp(V(A.screen[2]), 0.5)); this.lampP.value[0].copy(sc).add(new T.Vector3(0, -0.25, 0.35)); this.lampC.value[0].set(0.1, 0.13, 0.3).multiplyScalar(mix(0.75, 0.3, this.day.v) * (0.7 + 0.6 * (1 - on1)));
+    this.lid.rotation.x = this.shut.value; const on1 = 1 - clamp(this.shut.value / 1.2), sc = this.open(V(A.screen[0]).lerp(V(A.screen[2]), 0.5)); this.lampP.value[0].copy(sc).add(new T.Vector3(0, -0.25, 0.35)); this.lampC.value[0].set(0.1, 0.13, 0.3).multiplyScalar(0.3 * (0.7 + 0.6 * (1 - on1)));
     const seat = (k: number) => (this.calm ? 0 : (1 - clamp((g - 2.42 - k * 0.075) / 0.2)) ** 3), r1 = this.loose.r1, ld = this.loose.led1, R0 = V(A.spots.r1), L0 = V(A.spots.led1), sr = seat(0), sl = seat(1);
     r1.position.copy(R0).add(new T.Vector3(0.35 * this.seat.lift - sr * 0.6, sr * 2.6 + this.seat.lift * 0.75, this.seat.lift * 0.5)); r1.rotation.set(0, sr * 2 + this.seat.lift * 0.5, sr * 1.4 + this.seat.lift * 0.35); r1.visible = sr < 0.99; if (this.seat.lift > 0.5 && !this.calm) r1.position.y += Math.sin(time * 1.8) * 0.03;
     ld.position.copy(L0).add(new T.Vector3(sl * 0.5, sl * 2.8 + this.seat.drop, 0)); ld.rotation.set(sl, 0, -sl * 1.6); ld.visible = sl < 0.99;

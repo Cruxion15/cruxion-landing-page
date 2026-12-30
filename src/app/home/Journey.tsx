@@ -41,16 +41,12 @@ export function Journey() {
     if (net?.saveData || /2g/.test(net?.effectiveType ?? "") || new URLSearchParams(location.search).has("flat")) { setFlat(true); return; }
     const start = () => void import("@/world/engine").then(async ({ Room }) => {
       if (!live || !canvas.current) return;
-      const dark = !!canvas.current.closest(".dark"); made = new Room(canvas.current, dark ? "night" : "day", matchMedia("(prefers-reduced-motion:reduce)").matches);
+      made = new Room(canvas.current, matchMedia("(prefers-reduced-motion:reduce)").matches);
       await made.load(); if (live) { made.ringOn(true); setRoom(made); (window as unknown as { room?: Room }).room = made; }
     }).catch(() => { made?.stop(); made = null; if (live) setFlat(true); });
     const idle = typeof requestIdleCallback === "function", id = idle ? requestIdleCallback(start, { timeout: 1200 }) : +setTimeout(start, 300);
     return () => { live = false; if (idle) cancelIdleCallback(id); else clearTimeout(id); made?.stop(); };
   }, []);
-  useEffect(() => {
-    if (!room) return; const el = root.current!.closest(".cx")!, o = new MutationObserver(() => room.setMood(el.classList.contains("dark") ? "night" : "day"));
-    o.observe(el, { attributes: true, attributeFilter: ["class"] }); return () => o.disconnect();
-  }, [room]);
 
   // Scroll is the only clock: it says which scene we are in and how far the program has run.
   useEffect(() => {

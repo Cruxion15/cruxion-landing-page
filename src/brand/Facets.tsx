@@ -1,4 +1,4 @@
-/** The brand's low-poly ground, same maker as the app. Colours pass in as tokens so dark mode follows. */
+/** The brand's low-poly ground, same maker as the app. Colours pass in as tokens. */
 export function Facets({ w = 1440, h = 900, nx = 9, ny = 6, seed = 3, fills }: { w?: number; h?: number; nx?: number; ny?: number; seed?: number; fills: string[] }) {
   let s = seed;
   const r = () => (s = (s * 16807) % 2147483647) / 2147483647;

@@ -1,6 +1,4 @@
-/* The desk. Evening is the dark look, morning is the light look. Evening is a soft blue dusk with lamp-gold buttons, not the app's near-black. */
-.cx.dark { --g:#1C2344; --w:#28315C; --ink:#F4F2FA; --i2:#C6CBE6; --i3:#A8AFD4; --line:#3B467A; --pl:#343F74; --al:#4A4040; --cta:#F3C483; --ctat:#241C2E; --mut:#3B467A; --f1:#2C3664; --f2:#35407A; --f3:#29325E; --f4:#394580; }
-html:has(.cx.dark), body:has(.cx.dark) { background:#1C2344; }
+/* The desk. */
 .cx .jy { position:relative; overflow-x:clip; }
 .cx .world { position:fixed; inset:0; width:100vw; height:100vh; height:100lvh; z-index:0; opacity:0; transition:opacity .5s; pointer-events:none; }
 html[data-room=on] .cx .world { opacity:1; }
@@ -13,25 +11,25 @@ html[data-room=on] .cx .stick { overflow:visible; }
 html[data-room=on] .cx .still { opacity:0; }
 
 /* Photographs of each stop (art/stills.cjs). A browser only fetches the one that applies, and only the hero while the 3D is on its way. */
-.cx .sc-hero { --d:url(/room/stills/hero-day-wide.webp); --n:url(/room/stills/hero-night-wide.webp); }
-.cx .sc-run { --d:url(/room/stills/run-day-wide.webp); --n:url(/room/stills/run-night-wide.webp); }
-.cx .sc-slip { --d:url(/room/stills/slip-day-wide.webp); --n:url(/room/stills/slip-night-wide.webp); }
-.cx .sc-bench { --d:url(/room/stills/bench-day-wide.webp); --n:url(/room/stills/bench-night-wide.webp); }
-.cx .sc-shelf { --d:url(/room/stills/shelf-day-wide.webp); --n:url(/room/stills/shelf-night-wide.webp); }
-.cx .sc-week { --d:url(/room/stills/week-day-wide.webp); --n:url(/room/stills/week-night-wide.webp); }
-.cx .sc-class { --d:url(/room/stills/class-day-wide.webp); --n:url(/room/stills/class-night-wide.webp); }
-.cx .sc-end { --d:url(/room/stills/end-day-wide.webp); --n:url(/room/stills/end-night-wide.webp); }
+.cx .sc-hero { --d:url(/room/stills/hero-day-wide.webp); }
+.cx .sc-run { --d:url(/room/stills/run-day-wide.webp); }
+.cx .sc-slip { --d:url(/room/stills/slip-day-wide.webp); }
+.cx .sc-bench { --d:url(/room/stills/bench-day-wide.webp); }
+.cx .sc-shelf { --d:url(/room/stills/shelf-day-wide.webp); }
+.cx .sc-week { --d:url(/room/stills/week-day-wide.webp); }
+.cx .sc-class { --d:url(/room/stills/class-day-wide.webp); }
+.cx .sc-end { --d:url(/room/stills/end-day-wide.webp); }
 @media (max-aspect-ratio:1/1) {
-  .cx .sc-hero { --d:url(/room/stills/hero-day-tall.webp); --n:url(/room/stills/hero-night-tall.webp); }
-  .cx .sc-run { --d:url(/room/stills/run-day-tall.webp); --n:url(/room/stills/run-night-tall.webp); }
-  .cx .sc-slip { --d:url(/room/stills/slip-day-tall.webp); --n:url(/room/stills/slip-night-tall.webp); }
-  .cx .sc-bench { --d:url(/room/stills/bench-day-tall.webp); --n:url(/room/stills/bench-night-tall.webp); }
-  .cx .sc-shelf { --d:url(/room/stills/shelf-day-tall.webp); --n:url(/room/stills/shelf-night-tall.webp); }
-  .cx .sc-week { --d:url(/room/stills/week-day-tall.webp); --n:url(/room/stills/week-night-tall.webp); }
-  .cx .sc-class { --d:url(/room/stills/class-day-tall.webp); --n:url(/room/stills/class-night-tall.webp); }
-  .cx .sc-end { --d:url(/room/stills/end-day-tall.webp); --n:url(/room/stills/end-night-tall.webp); }
+  .cx .sc-hero { --d:url(/room/stills/hero-day-tall.webp); }
+  .cx .sc-run { --d:url(/room/stills/run-day-tall.webp); }
+  .cx .sc-slip { --d:url(/room/stills/slip-day-tall.webp); }
+  .cx .sc-bench { --d:url(/room/stills/bench-day-tall.webp); }
+  .cx .sc-shelf { --d:url(/room/stills/shelf-day-tall.webp); }
+  .cx .sc-week { --d:url(/room/stills/week-day-tall.webp); }
+  .cx .sc-class { --d:url(/room/stills/class-day-tall.webp); }
+  .cx .sc-end { --d:url(/room/stills/end-day-tall.webp); }
 }
-.cx .sc-hero .still, .cx .jy.flat .still { background-image:var(--d); } .cx.dark .sc-hero .still, .cx.dark .jy.flat .still { background-image:var(--n); }
+.cx .sc-hero .still, .cx .jy.flat .still { background-image:var(--d); }
 
 /* Words take the side the picture leaves free. */
 .cx .tx { position:absolute; z-index:3; left:5vw; top:50%; transform:translateY(-50%); width:min(540px,31vw); display:grid; gap:16px; justify-items:start; }
@@ -136,7 +134,7 @@ html[data-room=on] .cx .day button:hover { background:#F5BE7633; }
 .cx .ft-in { position:relative; z-index:1; max-width:1240px; margin:0 auto; padding:40px 5vw 0; display:grid; grid-template-columns:1.7fr 1fr 1fr 1fr; gap:32px; }
 .cx .ft p { color:var(--i2); max-width:26ch; margin-top:12px; } .cx .ft nav { display:grid; align-content:start; justify-items:start; } .cx .ft h3 { font-size:17px; margin-bottom:8px; }
 .cx .ft a { color:var(--i2); text-decoration:none; padding:6px 0; } .cx .ft a:hover { color:var(--ink); text-decoration:underline; text-underline-offset:4px; } .cx .ft .legal { display:flex; gap:24px; margin-top:16px; }
-.cx .ft-pic img { display:block; width:100%; height:auto; aspect-ratio:5/2; } .cx .ft-pic .n, .cx.dark .ft-pic .d { display:none; } .cx.dark .ft-pic .n { display:block; }
+.cx .ft-pic img { display:block; width:100%; height:auto; aspect-ratio:5/2; }
 
 /* Without the room, blocks shrink to the picture area instead of being laid on it. */
 html:not([data-room=on]) .cx .ide { zoom:.5; } html:not([data-room=on]) .cx .pg { zoom:.6; }

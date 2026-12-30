@@ -24,8 +24,8 @@ export default function Page() {
           <div><Wordmark /><p>Coding and electronics for engineering students. Made in Bengaluru.</p><div className="legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></div>
           {FOOT.map(([t, l]) => <nav key={t} aria-label={t}><h3>{t}</h3>{l.map(([n, h]) => <a key={h} href={h}>{n}</a>)}</nav>)}
         </div>
-        {/* The campus, morning and evening (art/footer.py). A browser only fetches the one on show. */}
-        <div className="ft-pic">{["day", "night"].map((m) => <picture key={m}><source media="(max-aspect-ratio:1/1)" srcSet={`/room/campus-${m}-tall.webp`} /><img className={m[0]} src={`/room/campus-${m}.webp`} alt="" loading="lazy" width={2600} height={1040} /></picture>)}</div>
+        {/* The campus (art/footer.py). */}
+        <div className="ft-pic"><picture><source media="(max-aspect-ratio:1/1)" srcSet="/room/campus-day-tall.webp" /><img src="/room/campus-day.webp" alt="" loading="lazy" width={2600} height={1040} /></picture></div>
       </footer>
     </Frame>
   );

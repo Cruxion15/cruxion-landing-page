@@ -13,7 +13,6 @@
 }
 html:has(.cx) { scroll-behavior:auto; }
 body:has(.cx) { background:#E9EDF9; }
-body:has(.cx.dark) { background:#0E1124; }
 .cx :is(h1,h2,h3) { line-height:1.2; font-weight:600; letter-spacing:-.01em; }
 .cx :focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
 .cx a { color:inherit; }
