@@ -1,0 +1,232 @@
+/** The room. One canvas, one camera, one Crux; the page tells it where the reader is and it does the rest. */
+import * as T from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { gsap } from "gsap";
+import A from "./anchors.json";
+import { Performer } from "./performer";
+import { SHOTS, type Shot } from "./shots";
+import { NUMS, clamp, ease, mix, onto, place, type P2, type Stop } from "./math";
+
+export type XYZ = [number, number, number];
+export type Mood = "night" | "day";
+/** Blender's axes to three's. */
+export const V = ([x, y, z]: number[] | XYZ) => new T.Vector3(x, z, -y);
+const GOLD = "#F5BE76", rad = Math.PI / 180;
+
+interface Pin { el: HTMLElement; at: T.Vector3[]; w: number; h: number; scenes: number[]; book?: number; on: boolean }
+interface Tag { el: HTMLElement; at: () => T.Vector3; scenes: number[]; on: boolean }
+
+const ROOM_V = `attribute vec4 tint; attribute float book; uniform float pull[12]; varying vec2 vU; varying vec4 vC; varying float vY;
+void main(){ vY=position.y; vU=uv; vC=tint; vec3 p=position; if(book>=0.){ int b=int(book+.5); p.z+=pull[b]*.55; p.y+=pull[b]*.05; } gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`;
+const ROOM_F = `uniform sampler2D a,b; uniform float day,far; uniform vec3 high,low; varying vec2 vU; varying vec4 vC; varying float vY;
+void main(){ vec3 l=mix(texture2D(a,vU).rgb,texture2D(b,vU).rgb,day);
+ if(far>.5){ gl_FragColor=vec4(l,1.); return; }
+ vec3 c=vC.rgb*vC.rgb*(l*l*4.*mix(1.12,1.24,day)+vC.a*mix(4.,1.5,day)); gl_FragColor=vec4(c,1.);
+ #include <tonemapping_fragment>
+ gl_FragColor.rgb=mix(vec3(dot(gl_FragColor.rgb,vec3(.3,.59,.11))),gl_FragColor.rgb,1.28); gl_FragColor.rgb=pow(max(gl_FragColor.rgb,0.),vec3(1.22))*1.12;
+ #include <colorspace_fragment>
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,high,smoothstep(8.6,13.4,vY)); gl_FragColor.rgb=mix(gl_FragColor.rgb,low,smoothstep(-1.2,-1.9,vY));
+}`;
+
+export class Room {
+  scene = new T.Scene(); cam = new T.PerspectiveCamera(28, 1, 0.5, 220); gl: T.WebGLRenderer; crux!: Performer;
+  tiles: T.Group[] = []; mood: Mood; calm: boolean; lit = false; burnt = false; still = false;
+  private uni = { a: { value: new T.Texture() }, b: { value: new T.Texture() } };
+  private mats: Record<string, T.ShaderMaterial> = {}; private pull = { value: new Float32Array(12) }; private want = new Float32Array(12);
+  private pins: Pin[] = []; private tags: Tag[] = []; private stops: Stop[] = []; private W = 1; private H = 1; private y = 0; private shown = -1;
+  private cable!: T.Mesh; private wire!: T.Mesh; private bulbs!: T.InstancedMesh; private halo!: T.Points; private bead!: T.Sprite; private paths: T.CatmullRomCurve3[] = [];
+  private ring!: T.Mesh; private led!: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>; private ledGlow!: T.Sprite; private smoke: { s: T.Sprite; v: T.Vector3; age: number }[] = [];
+  private hemi = new T.HemisphereLight("#9DB2FF", "#6B4A33", 1); private key = new T.DirectionalLight("#FFC67E", 1); private day = { v: 0 }; private flow = 0; private glow!: T.Texture;
+  private mouse = new T.Vector2(); private sway = new T.Vector2(); private dead = false; private ratio = 1; private slow = 0; private frames = 0; private asleep = false; private tile = { up: 0 };
+
+  constructor(public canvas: HTMLCanvasElement, mood: Mood, calm: boolean) {
+    this.mood = mood; this.calm = calm; this.day.v = mood === "day" ? 1 : 0;
+    this.gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    this.gl.toneMapping = T.AgXToneMapping; this.gl.toneMappingExposure = 1.12;
+    this.scene.add(this.hemi, this.key); this.ratio = Math.min(devicePixelRatio, innerWidth < 900 ? 1.5 : 1.75);
+  }
+
+  async load() {
+    const g = new GLTFLoader(); g.setMeshoptDecoder(MeshoptDecoder);
+    const [room, crux] = await Promise.all([g.loadAsync("/room/room.glb"), g.loadAsync("/room/crux.glb"), this.light(this.mood)]);
+    if (this.dead) return;
+    this.glow = dot(); this.build(room.scene); this.edges(); this.wires(); this.puzzle(); this.bench();
+    this.crux = new Performer(crux, this.calm); this.scene.add(this.crux.root);
+    this.tint(); this.resize(); this.gl.compile(this.scene, this.cam);
+    addEventListener("resize", this.resize); addEventListener("pointermove", this.move, { passive: true }); gsap.ticker.add(this.tick);
+  }
+
+  private maps: Partial<Record<Mood, Promise<void>>> = {};
+  private light(m: Mood) {
+    const s = innerWidth * Math.min(2, devicePixelRatio) < 1100 ? "-s" : "", l = new T.TextureLoader();
+    return (this.maps[m] ??= Promise.all(["big", "props", "far"].map((k) => l.loadAsync(`/room/${k}-${m}${s}.webp`).then((t) => {
+      t.flipY = false; t.generateMipmaps = k !== "props"; t.minFilter = k === "props" ? T.LinearFilter : T.LinearMipmapLinearFilter; t.anisotropy = 4; this.tex[k + m] = t;
+    }))).then(() => {}));
+  }
+  private tex: Record<string, T.Texture> = {};
+
+  private build(src: T.Object3D) {
+    const books = A.books.map((b) => ({ x0: b[0][0] - 0.02, x1: b[1][0] + 0.018 }));
+    src.traverse((o) => {
+      const m = o as T.Mesh; if (!m.isMesh) return;
+      const k = m.name, n = m.geometry.attributes.position.count, col = m.geometry.attributes.color; m.updateWorldMatrix(true, false);
+      const tint = new Float32Array(n * 4), book = new Float32Array(n).fill(-1), p = new T.Vector3();
+      for (let i = 0; i < n; i++) {
+        for (let c = 0; c < 4; c++) tint[i * 4 + c] = c < 3 ? col.getComponent(i, c) : col.getComponent(i, 3);
+        if (k !== "props") continue;
+        p.fromBufferAttribute(m.geometry.attributes.position, i).applyMatrix4(m.matrixWorld);
+        if (p.y > 5.3 && p.y < 7.6 && p.z < -2 && p.z > -3.3) book[i] = books.findIndex((b) => p.x >= b.x0 && p.x <= b.x1);
+      }
+      // positions are packed small; unpack them so the shader can move a book in room units
+      const pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) p.fromBufferAttribute(m.geometry.attributes.position, i).applyMatrix4(m.matrixWorld).toArray(pos, i * 3);
+      const uv = new Float32Array(n * 2); for (let i = 0; i < n; i++) { uv[i * 2] = m.geometry.attributes.uv.getX(i); uv[i * 2 + 1] = m.geometry.attributes.uv.getY(i); }
+      const g = new T.BufferGeometry(); g.setIndex(m.geometry.index); g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setAttribute("uv", new T.BufferAttribute(uv, 2)); g.setAttribute("tint", new T.BufferAttribute(tint, 4)); g.setAttribute("book", new T.BufferAttribute(book, 1));
+      const t = this.tex[k + this.mood], mat = new T.ShaderMaterial({ vertexShader: ROOM_V, fragmentShader: ROOM_F, uniforms: { a: { value: t }, b: { value: t }, day: this.dayU, far: { value: k === "far" ? 1 : 0 }, pull: this.pull, high: this.high, low: this.low }, side: T.DoubleSide });
+      this.mats[k] = mat; const q = new T.Mesh(g, mat); q.frustumCulled = false; this.scene.add(q);
+    });
+  }
+  private dayU = { value: 0 }; private high = { value: new T.Vector3() }; private low = { value: new T.Vector3() };
+  private edges() {
+    for (const [c, y] of [[this.high, 43.9], [this.low, -31.9]] as const) { const q = new T.Mesh(new T.PlaneGeometry(160, 60), new T.ShaderMaterial({ uniforms: { c }, vertexShader: "void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "uniform vec3 c; void main(){gl_FragColor=vec4(c,1.);}" })); q.position.set(-2, y, c === this.low ? 4.9 : -3.45); this.scene.add(q); }
+  }
+
+  private wires() {
+    const curve = (p: number[][]) => new T.CatmullRomCurve3(p.map(V), false, "centripetal"), make = (c: T.CatmullRomCurve3, r: number, n: number) => {
+      const m = new T.ShaderMaterial({ uniforms: { head: { value: 0 }, base: { value: new T.Color("#262B48") } }, vertexShader: `varying float u; varying vec3 n; void main(){u=uv.x;n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `uniform float head; uniform vec3 base; varying float u; varying vec3 n; void main(){ float on=step(u,head)*step(.0001,head); float s=.55+.45*max(0.,normalize(n).y); vec3 c=mix(base*s,vec3(.92,.53,.18),on*.85); gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}` });
+      const q = new T.Mesh(new T.TubeGeometry(c, n, r, 6), m); this.scene.add(q); return q;
+    };
+    const a = curve(A.cable), b = curve(A.wire); this.paths = [a, b]; this.cable = make(a, 0.05, 60); this.wire = make(b, 0.024, 220);
+    const N = 46, g = new T.IcosahedronGeometry(0.085, 0), m = new T.MeshBasicMaterial({ color: "#ffffff" }); this.bulbs = new T.InstancedMesh(g, m, N); const d = new T.Object3D(), pts = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) { b.getPointAt(0.2 + (i / (N - 1)) * 0.79, d.position); d.position.y -= 0.12; d.position.z += 0.04; d.scale.set(1, 1.35, 1); d.updateMatrix(); this.bulbs.setMatrixAt(i, d.matrix); d.position.toArray(pts, i * 3); this.bulbs.setColorAt(i, new T.Color("#5A668F")); }
+    const hg = new T.BufferGeometry(); hg.setAttribute("position", new T.BufferAttribute(pts, 3)); hg.setDrawRange(0, 0);
+    this.halo = new T.Points(hg, new T.PointsMaterial({ map: this.glow, color: "#FFB65C", size: 1.5, transparent: true, opacity: 0.5, depthWrite: false, blending: T.AdditiveBlending })); this.halo.frustumCulled = this.bulbs.frustumCulled = false; this.scene.add(this.bulbs, this.halo);
+    this.bead = this.sprite("#FF9A3C", 0.75); this.bead.visible = false;
+  }
+  private sprite(c: string, s: number) { const q = new T.Sprite(new T.SpriteMaterial({ map: this.glow, color: c, transparent: true, toneMapped: false, depthWrite: false, blending: T.AdditiveBlending })); q.scale.setScalar(s); this.scene.add(q); return q; }
+
+  private puzzle() {
+    const g = new RoundedBoxGeometry(0.64, 0.8, 0.3, 3, 0.06);
+    NUMS.forEach((n, i) => {
+      const t = new T.Group(), face = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({ map: digit(n), transparent: true, toneMapped: false })), body = new T.Mesh(g, new T.MeshStandardMaterial({ color: "#F4F6FF", roughness: 0.6, toneMapped: false }));
+      body.position.y = 0.4; face.position.set(0, 0.41, 0.156); t.add(body, face); t.position.copy(V(this.home(i))); this.scene.add(t); this.tiles.push(t);
+      const s = new T.Mesh(new T.PlaneGeometry(1.05, 0.7), new T.MeshBasicMaterial({ map: this.glow, color: "#000", transparent: true, opacity: 0.42, depthWrite: false })); s.rotation.x = -Math.PI / 2; s.position.copy(t.position).add(new T.Vector3(0, 0.012, 0.02)); this.scene.add(s); t.userData = { shadow: s, body };
+    });
+    const w = 4.72, h = 0.86, r = 0.2, sh = new T.Shape(), hole = new T.Path(); rounded(sh, w, h, r); rounded(hole, w - 0.1, h - 0.1, r - 0.05); sh.holes.push(hole);
+    this.ring = new T.Mesh(new T.ShapeGeometry(sh, 6), new T.MeshBasicMaterial({ color: GOLD, transparent: true, toneMapped: false })); this.ring.rotation.x = -Math.PI / 2; this.ring.position.copy(V([1.86, -3.02, 0.015])); this.scene.add(this.ring);
+  }
+  /** The front face of tile i, for the real button that lies on it. */
+  face(i: number): XYZ[] { const [x, y] = this.home(i); return [[x - 0.37, y - 0.15, 0.86], [x + 0.37, y - 0.15, 0.86], [x + 0.37, y - 0.15, -0.06], [x - 0.37, y - 0.15, -0.06]]; }
+  private home(i: number): XYZ { return [0 + i * 0.745, -3.0, 0]; }
+  ringOn(v: boolean) { gsap.to(this.tile, { up: v ? 1 : 0, duration: 0.3 }); }
+  pick(i: number, on: boolean) { const t = this.tiles[i]; gsap.to(t.position, { y: on ? 0.42 : 0, duration: 0.45, ease: on ? "back.out(2.4)" : "bounce.out", overwrite: true }); this.colour(i, on ? GOLD : "#F4F6FF"); if (on) this.crux.look(t.position); }
+  private colour(i: number, c: string) { const k = new T.Color(c); gsap.to((this.tiles[i].userData.body as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>).material.color, { r: k.r, g: k.g, b: k.b, duration: 0.2 }); }
+  /** Wrong pair: both fall flat on their backs like dominoes, bounce, and are stood up again. */
+  topple(pair: number[], done: () => void) {
+    this.crux.react("no");
+    pair.forEach((i, k) => { const t = this.tiles[i]; gsap.killTweensOf(t.position); t.position.y = 0; const s = { a: 0.06, v: 0.4 + k * 0.5 }; let run = true;
+      const fall = (_: number, ms: number) => { const dt = Math.min(0.03, ms / 1000); s.v += 21 * Math.sin(s.a) * dt; s.a += s.v * dt; if (s.a > 1.5) { s.a = 1.5; s.v *= -0.32; if (Math.abs(s.v) < 0.5) run = false; } t.rotation.x = -s.a; if (!run) { gsap.ticker.remove(fall); this.colour(i, "#F4F6FF"); gsap.to(t.rotation, { x: 0, duration: 0.5, delay: 0.35, ease: "back.out(1.6)", onComplete: k ? done : undefined }); } };
+      if (this.calm) { this.colour(i, "#F4F6FF"); if (k) done(); } else gsap.ticker.add(fall); });
+  }
+  /** Right pair: they jump, meet, and hop onto the laptop where the program will find them. */
+  solve(pair: number[], done: () => void) {
+    const mid: XYZ = [1.86, -2.2, 0]; this.crux.react("yes"); this.ringOn(false);
+    pair.forEach((i, k) => { const t = this.tiles[i], way = k ? 1 : -1, tl = gsap.timeline({ onComplete: k ? done : undefined }), d = this.calm ? 0.01 : 1, to = V([2.7 + way * 0.36, -0.25, 0.17]);
+      tl.to(t.position, { x: mid[0] + way * 0.36, z: 2.2, duration: 0.5 * d, ease: "power2.inOut" }, 0).to(t.position, { y: 1.5, duration: 0.25 * d, ease: "power2.out", yoyo: true, repeat: 1 }, 0)
+        .to(t.rotation, { y: way * Math.PI * 2, duration: 0.5 * d, ease: "power1.inOut" }, 0).to(t.position, { x: to.x, z: to.z, duration: 0.5 * d, ease: "power1.inOut" }, 0.62 * d).to(t.position, { y: 1.7, duration: 0.25 * d, ease: "power2.out" }, 0.62 * d).to(t.position, { y: to.y, duration: 0.25 * d, ease: "power2.in" }, 0.87 * d); });
+    this.flowTo(0.02); let k = 0;
+    this.tiles.forEach((t, i) => { if (pair.includes(i)) return; const to = V([-2.75 + (k % 2) * 0.08, -1.95, 0.15 + k * 0.3]), at = 0.5 + k * 0.09, d = this.calm ? 0.01 : 1; k++; this.colour(i, "#F4F6FF"); gsap.killTweensOf(t.position);
+      gsap.timeline({ delay: at * d }).to(t.position, { x: to.x, z: to.z + 0.4, duration: 0.6 * d, ease: "power2.inOut" }, 0).to(t.position, { y: 1.9, duration: 0.3 * d, ease: "power2.out" }, 0).to(t.position, { y: to.y, duration: 0.3 * d, ease: "power2.in" }, 0.3 * d).to(t.rotation, { x: -Math.PI / 2, y: 0, z: (k - 2) * 0.09, duration: 0.6 * d, ease: "power1.inOut" }, 0); });
+  }
+  unsolve() { this.tiles.forEach((t, i) => { gsap.killTweensOf([t.position, t.rotation]); const h = V(this.home(i)); gsap.to(t.position, { x: h.x, y: h.y, z: h.z, duration: 0.5 }); gsap.to(t.rotation, { x: 0, y: 0, z: 0, duration: 0.5 }); this.colour(i, "#F4F6FF"); }); this.ringOn(true); }
+
+  private bench() {
+    const p = V(A.led as XYZ); this.led = new T.Mesh(new T.LatheGeometry([[0, 0], [0.13, 0], [0.13, 0.03], [0.1, 0.04], [0.1, 0.17], [0.07, 0.24], [0, 0.27]].map(([x, y]) => new T.Vector2(x, y)), 12), new T.MeshStandardMaterial({ color: "#D94F4F", emissive: "#FF3A2A", emissiveIntensity: 0, roughness: 0.25, toneMapped: false }));
+    this.led.position.copy(p); this.scene.add(this.led); this.ledGlow = this.sprite("#FF6A4A", 2.6); this.ledGlow.position.copy(p).add(new T.Vector3(0, 0.15, 0.05)); this.ledGlow.material.opacity = 0;
+    for (let i = 0; i < 9; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: this.glow, color: "#8890B0", transparent: true, opacity: 0, depthWrite: false })); this.scene.add(s); this.smoke.push({ s, v: new T.Vector3(), age: 9 }); }
+  }
+  power(ohm: number | null) {
+    const k = this.led.material; gsap.killTweensOf([k, this.ledGlow.material]);
+    if (this.burnt) return;
+    if (ohm) { this.lit = true; gsap.to(k, { emissiveIntensity: 2.6, duration: 0.12 }); gsap.to(this.ledGlow.material, { opacity: 0.95, duration: 0.12 }); this.crux.react("yes"); this.flowTo(1); return; }
+    this.burnt = true; this.lit = false; k.emissiveIntensity = 9; this.ledGlow.material.opacity = 1; this.crux.react("no");
+    gsap.to(this.ledGlow.material, { opacity: 0, duration: 0.25, delay: 0.12 }); gsap.to(k, { emissiveIntensity: 0, duration: 0.2, delay: 0.12, onComplete: () => k.color.set("#2B2730") });
+    this.smoke.forEach((p, i) => { p.age = -0.12 - i * 0.11; p.v.set((Math.random() - 0.5) * 0.25, 0.7 + Math.random() * 0.4, (Math.random() - 0.5) * 0.2); });
+  }
+  refit() { this.burnt = this.lit = false; const k = this.led.material; k.color.set("#D94F4F"); k.emissiveIntensity = 0; this.ledGlow.material.opacity = 0; gsap.from(this.led.position, { y: "+=1.2", duration: 0.5, ease: "bounce.out" }); this.flowTo(0); }
+  private flowTarget = 0; flowTo(v: number) { this.flowTarget = v; }
+  book(i: number) { this.want.fill(0); if (i >= 0) this.want[i] = 1; }
+
+  pin(el: HTMLElement, at: number[][], w: number, h: number, scenes: number[], book?: number) { const p: Pin = { el, at: at.map(V), w, h, scenes, book, on: false }; this.pins.push(p); this.shown = -1; return () => { this.pins = this.pins.filter((q) => q !== p); }; }
+  tag(el: HTMLElement, at: () => T.Vector3, scenes: number[]) { const t: Tag = { el, at, scenes, on: false }; this.tags.push(t); return () => { this.tags = this.tags.filter((q) => q !== t); }; }
+
+  setMood(m: Mood) { if (m === this.mood) return; this.mood = m; void this.light(m).then(() => { if (this.dead || this.mood !== m) return; for (const k in this.mats) { const u = this.mats[k].uniforms, n = this.tex[k + "night"], d = this.tex[k + "day"]; u.a.value = n ?? d; u.b.value = d ?? n; } gsap.to(this.day, { v: m === "day" ? 1 : 0, duration: this.calm ? 0 : 1.1, ease: "power1.inOut", onUpdate: () => this.tint() }); }); }
+  private tint() { const d = this.day.v; this.dayU.value = d; this.hemi.color.set("#8EA2FF").lerp(new T.Color("#EAF0FF"), d); this.hemi.groundColor.set("#7A4E30").lerp(new T.Color("#D9A878"), d); this.hemi.intensity = mix(1.55, 2.0, d); this.key.color.set("#FFC98C").lerp(new T.Color("#FFF1DC"), d); this.key.intensity = mix(2.0, 1.5, d); const rgb = (n: string, m: string, v: T.Vector3) => { const h = (x: string, i: number) => parseInt(x.slice(1 + i * 2, 3 + i * 2), 16) / 255; v.set(...([0, 1, 2].map((i) => mix(h(n, i), h(m, i), d)) as XYZ)); }; rgb("#1C3C9C", "#A9BBF2", this.high.value); rgb("#0E1433", "#6E7FC4", this.low.value); }
+
+  resize = () => {
+    this.W = this.canvas.clientWidth || innerWidth; this.H = this.canvas.clientHeight || innerHeight; this.gl.setPixelRatio(this.ratio); this.gl.setSize(this.W, this.H, false); this.cam.aspect = this.W / this.H;
+    const vh = innerHeight; this.stops = Array.from(document.querySelectorAll<HTMLElement>("[data-scene]")).map((s) => { const a = s.getBoundingClientRect().top + scrollY; return { a, b: Math.max(a + 1, a + s.offsetHeight - vh) }; }); this.shown = -1;
+  };
+  private move = (e: PointerEvent) => { if (e.pointerType === "mouse") this.mouse.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); };
+
+  private pose(s: Shot, t: number) {
+    const tall = this.W < this.H, k = tall ? s.tall : undefined, to = V((k?.to ?? s.to) as XYZ), w = k?.w ?? s.w, h = k?.h ?? s.h, el = (k?.el ?? s.el) * rad, az = s.az * rad, fov = tall ? 32 : 28;
+    if (k?.pan) to.x += k.pan * ease(t);
+    const fw = tall ? 0.96 : s.side === "c" ? 0.96 : 0.56, fh = tall ? 0.56 : s.side === "c" ? 0.66 : 0.82, tan = Math.tan((fov / 2) * rad);
+    const d = Math.max(h / (2 * tan * fh), w / (2 * tan * (this.W / this.H) * fw)) * (this.calm ? 1 : 1 - 0.035 * t);
+    const dir = new T.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+    return { pos: to.clone().addScaledVector(dir, d), to, fov, ox: tall || s.side === "c" ? 0 : s.side === "r" ? 0.205 : -0.205, oy: tall ? (k?.oy ?? 0.17) : s.side === "c" ? 0.13 : (s.oy ?? 0.03) };
+  }
+
+  private look = new T.Vector3();
+  private tick = (time: number, ms: number) => {
+    const dt = Math.min(0.05, ms / 1000), gone = scrollY > (this.stops.at(-1)?.b ?? 0) + innerHeight * 1.05; if (gone || document.hidden) return;
+    this.y = this.calm || Math.abs(scrollY - this.y) > innerHeight * 6 ? scrollY : mix(this.y, scrollY, 1 - Math.exp(-dt * 9)); if (Math.abs(this.y - scrollY) < 0.3) this.y = scrollY;
+    const at = place(this.y, this.stops), i = at.i, s = SHOTS[i], n = SHOTS[i + 1], u = this.calm ? (at.u > 0.5 ? 1 : 0) : ease(at.u);
+    const a = this.pose(s, at.t), b = n && u > 0 ? this.pose(n, 0) : a, c = this.cam;
+    c.position.lerpVectors(a.pos, b.pos, u); this.look.lerpVectors(a.to, b.to, u); c.fov = mix(a.fov, b.fov, u);
+    const back = Math.sin(Math.PI * u) * Math.min(3.2, a.pos.distanceTo(b.pos) * 0.22); c.position.z += back; c.position.y += back * 0.2; // pull back while travelling, so the room is seen between stops
+    this.sway.lerp(this.mouse, 1 - Math.exp(-dt * 3)); if (!this.calm) { const f = c.position.distanceTo(this.look) * 0.018; c.position.x += this.sway.x * f; c.position.y -= this.sway.y * f * 0.6; }
+    c.lookAt(this.look); c.setViewOffset(this.W, this.H, -mix(a.ox, b.ox, u) * this.W, -mix(a.oy, b.oy, u) * this.H, this.W, this.H); c.updateMatrixWorld();
+
+    // Crux heads for the next mark a little before the camera gets there.
+    const mark = u > 0.35 && n ? n : s; this.crux.goto(V(mark.crux), mark.face * rad, mark.act); this.crux.gaze(this.mouse); this.crux.update(dt);
+    this.key.position.set(this.crux.root.position.x + 4, 6, this.crux.root.position.z + 5); this.key.target = this.crux.root;
+
+    // The light the reader started: through the cable, into the bench, along the wire, over to the window.
+    const g = i + at.u, viaCable = this.flowTarget > 0 ? clamp(g - 1.0, 0, 2) / 2 : 0, wire = this.lit ? clamp((g - 3.05) / 3.6) : 0;
+    this.flow = mix(this.flow, wire, 1 - Math.exp(-dt * 4)); const cu = (this.cable.material as T.ShaderMaterial).uniforms.head; cu.value = mix(cu.value, viaCable, 1 - Math.exp(-dt * 5)); (this.wire.material as T.ShaderMaterial).uniforms.head.value = this.flow > 0.001 ? 0.2 * clamp(this.flow * 12) + 0.8 * this.flow : 0;
+    const N = this.bulbs.count, on = Math.round(this.flow * N); if (on !== this.halo.geometry.drawRange.count) { const x = new T.Color("#FFD9A0"), o = new T.Color("#5A668F"); for (let k = 0; k < N; k++) this.bulbs.setColorAt(k, k < on ? x : o); this.bulbs.instanceColor!.needsUpdate = true; this.halo.geometry.setDrawRange(0, on); }
+    (this.halo.material as T.PointsMaterial).opacity = mix(0.55, 0.28, this.day.v);
+    const moving = cu.value > 0.01 && cu.value < 0.985; this.bead.visible = moving || (this.flow > 0.01 && this.flow < 0.98); if (this.bead.visible) this.paths[moving ? 0 : 1].getPointAt(clamp(moving ? cu.value : 0.2 + 0.8 * this.flow), this.bead.position);
+    const beat = this.calm ? 1 : 0.75 + 0.25 * Math.sin(time * 3.4); (this.ring.material as T.MeshBasicMaterial).opacity = this.tile.up * beat; this.ring.visible = this.tile.up > 0.01;
+    this.tiles.forEach((t) => { const q = t.userData.shadow as T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>; q.position.x = t.position.x; q.position.z = t.position.z - Math.sin(-t.rotation.x) * 0.35; q.position.y = 0.012 + (t.position.z < 1.4 && Math.abs(t.position.x - 2.7) < 1.7 ? 0.165 : 0); q.material.opacity = 0.42 * clamp(1 - (t.position.y - 0.1) * 0.6); });
+    this.smoke.forEach((p) => { p.age += dt; const k = clamp(p.age / 1.6), m = p.s.material; if (p.age < 0 || k >= 1) { m.opacity = 0; return; } p.s.position.copy(this.led.position).addScaledVector(p.v, k * 1.6); p.s.position.x += Math.sin(k * 5 + p.v.x * 20) * 0.1 * k; p.s.scale.setScalar(0.25 + k * 1.1); m.opacity = 0.55 * Math.sin(Math.PI * Math.sqrt(k)); });
+    for (let k = 0; k < 12; k++) this.pull.value[k] = mix(this.pull.value[k], this.want[k], 1 - Math.exp(-dt * 12));
+
+    this.gl.render(this.scene, c); this.lay(i, at.u);
+    if (this.shown < 0) { this.shown = i; document.documentElement.dataset.room = "on"; }
+    // A slow phone gets fewer pixels, never fewer frames.
+    if (++this.frames > 40 && !this.still) { this.slow = mix(this.slow, ms, 0.06); if (this.slow > 27 && this.ratio > 0.8) { this.ratio = Math.max(0.8, this.ratio * 0.82); this.slow = 16; this.frames = 0; this.gl.setPixelRatio(this.ratio); this.gl.setSize(this.W, this.H, false); } }
+  };
+
+  private q = new T.Vector3();
+  private flat(p: T.Vector3): [number, number, number] { this.q.copy(p).project(this.cam); return [(this.q.x * 0.5 + 0.5) * this.W, (-this.q.y * 0.5 + 0.5) * this.H, this.q.z]; }
+  private lay(i: number, u: number) {
+    const near = (s: number[]) => s.includes(i) || (u > 0.3 && s.includes(i + 1));
+    for (const p of this.pins) {
+      let on = near(p.scenes), pts: [number, number, number][] = [];
+      if (on) { const out = p.book === undefined ? 0 : this.pull.value[p.book] * 0.55; pts = p.at.map((v) => this.flat(out ? this.q.copy(v).setZ(v.z + out).clone() : v)); on = pts.every((x) => x[2] < 1) && pts.some((x) => x[0] > -200 && x[0] < this.W + 200 && x[1] > -200 && x[1] < this.H + 200); }
+      if (on !== p.on) { p.on = on; p.el.style.visibility = on ? "visible" : "hidden"; }
+      if (on) p.el.style.transform = `matrix3d(${onto(p.w, p.h, pts.map((x) => [x[0], x[1]] as P2)).map((v) => +v.toFixed(7)).join(",")})`;
+    }
+    for (const t of this.tags) { const on = near(t.scenes) && u < 0.6; if (on !== t.on) { t.on = on; t.el.style.visibility = on ? "visible" : "hidden"; } if (on) { const [x, y] = this.flat(t.at()); t.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; } }
+  }
+  stop() { this.dead = true; gsap.ticker.remove(this.tick); removeEventListener("resize", this.resize); removeEventListener("pointermove", this.move); this.gl.dispose(); delete document.documentElement.dataset.room; }
+}
+
+function dot() { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d")!, g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.35, "rgba(255,255,255,.45)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); }
+function digit(n: number) { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d")!; x.fillStyle = "#171B36"; x.font = `600 104px ${getComputedStyle(document.querySelector(".cx")!).getPropertyValue("--font-jetbrains") || "monospace"}, monospace`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(String(n), 64, 70); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; }
+function rounded(p: T.Path, w: number, h: number, r: number) { const x = -w / 2, y = -h / 2; p.moveTo(x + r, y); p.lineTo(x + w - r, y); p.quadraticCurveTo(x + w, y, x + w, y + r); p.lineTo(x + w, y + h - r); p.quadraticCurveTo(x + w, y + h, x + w - r, y + h); p.lineTo(x + r, y + h); p.quadraticCurveTo(x, y + h, x, y + h - r); p.lineTo(x, y + r); p.quadraticCurveTo(x, y, x + r, y); }

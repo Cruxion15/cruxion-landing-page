@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Lets a second copy of the site build and run beside the first.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   async redirects() {
     return [
       // The individual-learner tour was /students before it became the home

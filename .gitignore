@@ -40,3 +40,8 @@ scripts/aeo-citations-log.csv
 
 # Claude Code local settings (machine-specific)
 .claude/settings.local.json
+
+# second local build, and the raw 3D bakes (rebuild with art/*.py)
+/.next-*/
+/art/out/
+__pycache__/

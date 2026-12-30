@@ -9,6 +9,7 @@
     "lint": "next lint",
     "check:aeo": "node scripts/check-aeo-citations.mjs",
     "check:brand": "node scripts/check-brand.mjs",
+    "check:world": "node --experimental-strip-types --no-warnings scripts/check-world.mts",
     "check:hero": "node --experimental-strip-types --no-warnings scripts/check-hero.mts"
   },
   "dependencies": {
@@ -18,13 +19,15 @@
     "next": "14.2.35",
     "react": "^18",
     "react-dom": "^18",
-    "resend": "^6.9.4"
+    "resend": "^6.9.4",
+    "three": "^0.170.0"
   },
   "devDependencies": {
     "@types/matter-js": "^0.20.2",
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",
+    "@types/three": "^0.170.0",
     "eslint": "^8",
     "eslint-config-next": "14.2.35",
     "postcss": "^8",

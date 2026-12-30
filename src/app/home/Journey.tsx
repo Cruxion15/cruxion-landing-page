@@ -1,0 +1,207 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowRight, Play, Redo } from "@/brand/icons";
+import type { Room } from "@/world/engine";
+import A from "@/world/anchors.json";
+import { CODE, NUMS, TARGET, clamp, current, pairs, run } from "@/world/math";
+import { APP, COLLEGES, START } from "../new/links";
+import { COURSES } from "./courses";
+import { WEEK, layWeek } from "./week";
+
+const LINES = run(), HERO = 0, RUN = 1, SLIP = 2, BENCH = 3, SHELF = 4, WEEKS = 5, PROOF = 6, CLASS = 7, END = 8;
+
+/** Real HTML that lies on something in the room. Without the room it is an ordinary block in the picture area. */
+function Pin({ room, at, w, h, scenes, book, className = "", live = true, children }: { room: Room | null; at: number[][]; w: number; h: number; scenes: number[]; book?: number; className?: string; live?: boolean; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (ref.current) ref.current.inert = !!room && !live; }, [room, live]); // seen from another stop it is scenery, not a control
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the anchors are constants
+  useEffect(() => (room && ref.current ? room.pin(ref.current, at, w, h, scenes, book) : undefined), [room]);
+  return <div ref={ref} className={`pin ${className}`} style={{ width: w, height: h }}>{children}</div>;
+}
+function Say({ room, scenes, children }: { room: Room | null; scenes: number[]; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => (room && ref.current ? room.tag(ref.current, room.crux.crown, scenes) : undefined), [room]);
+  return <div ref={ref} className="say" role="status"><span>{children}</span></div>;
+}
+
+export function Journey() {
+  const [room, setRoom] = useState<Room | null>(null), canvas = useRef<HTMLCanvasElement>(null), root = useRef<HTMLDivElement>(null);
+  const [flat, setFlat] = useState(false), [scene, setScene] = useState(0), [step, setStep] = useState(0);
+  const [held, setHeld] = useState<number | null>(null), [busy, setBusy] = useState(false), [miss, setMiss] = useState<[number, number] | null>(null), [solved, setSolved] = useState<"you" | "crux" | null>(null);
+  const [led, setLed] = useState<"off" | "on" | "burnt">("off"), [book, setBook] = useState(0), [off, setOff] = useState<number[]>([]);
+
+  // The room arrives after the words are on screen. If it cannot, the page already works without it.
+  useEffect(() => {
+    let live = true, made: Room | null = null;
+    const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (net?.saveData || /2g/.test(net?.effectiveType ?? "") || new URLSearchParams(location.search).has("flat")) { setFlat(true); return; }
+    const start = () => void import("@/world/engine").then(async ({ Room }) => {
+      if (!live || !canvas.current) return;
+      const dark = !!canvas.current.closest(".dark"); made = new Room(canvas.current, dark ? "night" : "day", matchMedia("(prefers-reduced-motion:reduce)").matches);
+      await made.load(); if (live) { made.ringOn(true); setRoom(made); (window as unknown as { room?: Room }).room = made; }
+    }).catch(() => { made?.stop(); made = null; if (live) setFlat(true); });
+    const idle = typeof requestIdleCallback === "function", id = idle ? requestIdleCallback(start, { timeout: 1200 }) : +setTimeout(start, 300);
+    return () => { live = false; if (idle) cancelIdleCallback(id); else clearTimeout(id); made?.stop(); };
+  }, []);
+  useEffect(() => {
+    if (!room) return; const el = root.current!.closest(".cx")!, o = new MutationObserver(() => room.setMood(el.classList.contains("dark") ? "night" : "day"));
+    o.observe(el, { attributes: true, attributeFilter: ["class"] }); return () => o.disconnect();
+  }, [room]);
+
+  // Scroll is the only clock: it says which scene we are in and how far the program has run.
+  useEffect(() => {
+    let raf = 0; const read = () => { raf = 0; const vh = innerHeight, all = root.current!.querySelectorAll<HTMLElement>("[data-scene]"); let at = 0;
+      all.forEach((s, i) => { if (s.getBoundingClientRect().top < vh * 0.5) at = i; }); setScene(at);
+      const r = all[RUN].getBoundingClientRect(); setStep(Math.min(LINES.length - 1, Math.floor(clamp(-r.top / (r.height - vh)) * LINES.length))); };
+    const on = () => { raf ||= requestAnimationFrame(read); }; read(); addEventListener("scroll", on, { passive: true }); addEventListener("resize", on);
+    return () => { cancelAnimationFrame(raf); removeEventListener("scroll", on); removeEventListener("resize", on); };
+  }, []);
+
+  const go = useCallback((i: number, part = 0) => { const s = root.current!.querySelectorAll<HTMLElement>("[data-scene]")[i], top = s.getBoundingClientRect().top + scrollY; scrollTo({ top: top + part * (s.offsetHeight - innerHeight) + 2, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }, []);
+  const finish = useCallback((by: "you" | "crux", pair: number[]) => { setHeld(null); setSolved(by); if (room) { setBusy(true); room.solve(pair, () => setBusy(false)); } }, [room]);
+  const tap = (i: number) => {
+    if (busy || solved) return;
+    if (held === null) { setHeld(i); room?.pick(i, true); return; }
+    if (held === i) { setHeld(null); room?.pick(i, false); return; }
+    room?.pick(i, true); const p = [held, i].sort((a, b) => a - b) as [number, number]; setHeld(null);
+    if (pairs(NUMS[p[0]], NUMS[p[1]])) { finish("you", p); return; }
+    setMiss([NUMS[p[0]], NUMS[p[1]]]); if (room) { setBusy(true); room.topple(p, () => setBusy(false)); }
+  };
+  const again = () => { setSolved(null); room?.unsolve(); };
+  const press = useCallback((ohm: number | null) => { room?.power(ohm); setLed(ohm ? "on" : "burnt"); }, [room]);
+  const refit = useCallback(() => { room?.refit(); setLed("off"); }, [room]);
+  // Anyone who scrolls past a task still sees it done, by Crux.
+  useEffect(() => { if (scene >= RUN && !solved) finish("crux", [NUMS.indexOf(6), NUMS.indexOf(4)]); if (scene > BENCH && led !== "on") { if (led === "burnt") refit(); press(220); } }, [scene, solved, led, finish, press, refit]);
+  // If the room turns up after someone has already solved it, catch it up.
+  useEffect(() => { if (room && solved) room.solve([NUMS.indexOf(6), NUMS.indexOf(4)], () => {}); if (room && led === "on") room.power(220); }, [room]); // eslint-disable-line react-hooks/exhaustive-deps
+  const show = (i: number) => { setBook(i); room?.book(i); };
+  useEffect(() => { if (scene !== SHELF) room?.book(-1); else room?.book(book); }, [scene, room, book]);
+
+  const L = LINES[step], slip = miss ?? [7, 1], c = COURSES[book], days = layWeek(off);
+  const word = held !== null ? `${NUMS[held]} needs a partner.` : solved ? "6 and 4. That is it." : miss ? `${miss[0]} and ${miss[1]} make ${miss[0] + miss[1]}. Try again.` : `Which two make ${TARGET}?`;
+
+  return (
+    <div ref={root} className={`jy${flat ? " flat" : ""}`}>
+      <canvas ref={canvas} className="world" aria-hidden="true" />
+
+      <Scene id="hero">
+        <div className="tx">
+          <h1>Write code without a tutorial open.</h1>
+          <p>Here you solve it by hand first. Then your own steps run as real code, one line at a time.</p>
+          <div className="row">
+            {solved ? <button type="button" className="btn next" onClick={() => go(RUN)}><Play /> See it run</button> : <a className="btn" href={START}>Start free</a>}
+            {solved ? <button type="button" className="btn line" onClick={again}><Redo /> Again</button> : <span className="hint">Or try one now. Tap two numbers that make {TARGET}.</span>}
+          </div>
+        </div>
+        <div className="pic tiles" role="group" aria-label={`Tap two numbers that make ${TARGET}`}>
+          {NUMS.map((n, i) => <Tile key={i} n={n} i={i} room={room} held={held === i} done={!!solved && (n === 6 || n === 4)} onTap={tap} off={!!solved} />)}
+        </div>
+        <Say room={room} scenes={[HERO]}>{word}</Say>
+      </Scene>
+
+      <Scene id="run">
+        <div className="tx">
+          <h2>{solved === "you" ? "Your two taps are a program." : "Two taps are a program."}</h2>
+          <p>Every line lights up as it runs, on the same numbers you just saw. Interviewers ask this one. It is called Two Sum.</p>
+          <p className="now" aria-live="polite">{L.say}</p>
+          <div className="row">{step < LINES.length - 1 ? <button type="button" className="btn next" onClick={() => go(RUN, (step + 1.5) / LINES.length)}>Next line <ArrowDown /></button> : <button type="button" className="btn next" onClick={() => go(SLIP)}>What if you slip? <ArrowDown /></button>}</div>
+        </div>
+        <div className="pic"><Pin room={room} at={A.screen} w={680} h={420} scenes={[HERO, RUN, END]} className={`ide${scene === HERO ? " sleep" : ""}`}>
+          <div className="nums">{NUMS.map((n, i) => <span key={i} className={i === L.at ? "at" : L.line === 6 && L.seen.includes(n) && n + NUMS[L.at] === TARGET ? "hit" : ""}>{n}</span>)}</div>
+          <pre>{CODE.map((t, i) => <code key={i} className={i + 1 === L.line ? "on" : ""}><i>{i + 1}</i>{t}</code>)}</pre>
+          <div className="mem"><b>seen</b>{L.seen.map((n) => <span key={n}>{n}</span>)}{L.line === 6 && <em>returns (6, 4)</em>}</div>
+        </Pin></div>
+      </Scene>
+
+      <Scene id="slip">
+        <div className="tx">
+          <h2>Get it wrong. That is the useful part.</h2>
+          <p>Crux writes each slip in your notebook with the reason. Three days later it asks again, until you stop making it.</p>
+          <p className="now">{miss ? `This page is yours. You tried ${miss[0]} and ${miss[1]}.` : "You made no slip, so here is a common one."}</p>
+        </div>
+        <div className="pic book">
+          <Pin room={room} at={A.pageL} w={360} h={580} scenes={[SLIP]} className="pg"><h3>What happened</h3><p className="big">{slip[0]} + {slip[1]} = {slip[0] + slip[1]}</p><p>The target was {TARGET}.</p><h3>Why</h3><p>You added first and checked after.</p></Pin>
+          <Pin room={room} at={A.page} w={360} h={580} scenes={[SLIP]} className="pg"><h3>Try this</h3><p>Hold one number. Ask what it still needs.</p><p className="big">{TARGET} − {slip[0]} = <mark>{TARGET - slip[0]}</mark></p><ul><li>Today: practising</li><li>In three days: asked again</li><li>Then: settled</li></ul></Pin>
+        </div>
+      </Scene>
+
+      <Scene id="bench">
+        <div className="tx">
+          <h2>Break things that cost nothing.</h2>
+          <p>Wire a real Arduino in your browser. Forget the resistor and the LED burns out, as it would on your desk. A new one is free.</p>
+          <p className="now" role="status">{led === "on" ? `${current(220)} mA. Right for an LED.` : led === "burnt" ? "Too much current. The LED burned out." : "Power the LED. Pick a way."}</p>
+          <div className="row">
+            {led === "burnt" ? <button type="button" className="btn next" onClick={refit}><Redo /> Fit a new LED</button>
+              : <><button type="button" className={`btn${led === "off" ? " next" : ""}`} aria-pressed={led === "on"} onClick={() => press(220)}>With a resistor</button><button type="button" className="btn line" onClick={() => { if (led === "on") refit(); press(null); }}>Without one</button></>}
+          </div>
+        </div>
+      </Scene>
+
+      <Scene id="shelf">
+        <div className="tx">
+          <h2>Start from zero, or from where you are.</h2>
+          <div className="course" key={c.id}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/room/covers/${c.id}.svg`} alt="" width={200} height={116} loading="lazy" />
+            <div><h3>{c.name}</h3><p>{c.line}</p></div>
+          </div>
+          <div className="row"><a className="btn" href={`${APP}/learn?course=${c.id}`}>Open this course <ArrowRight /></a></div>
+        </div>
+        <div className="pic spines">
+          {COURSES.map((k, i) => <Pin key={k.id} room={room} at={A.books[i]} w={42} h={200} scenes={[HERO, SHELF, WEEKS, END]} live={scene === SHELF} book={i} className="spine"><button type="button" style={{ background: room ? undefined : k.hue }} aria-pressed={i === book} onClick={() => show(i)} onFocus={() => show(i)} onPointerEnter={(e) => e.pointerType === "mouse" && show(i)}>{k.name}</button></Pin>)}
+        </div>
+      </Scene>
+
+      <Scene id="week">
+        <div className="tx">
+          <h2>Fits between classes.</h2>
+          <p>Crux plans seven days around your timetable. Exam coming up? Tap a day to take it off and the work moves along.</p>
+          <p className="now" role="status">{off.length ? `${off.map((d) => WEEK[d]).join(", ")} off. ${days.left ? `${days.left} moves to next week.` : "Everything still fits."}` : "Five short sessions. Two days to rest."}</p>
+        </div>
+        <div className="pic days">
+          {WEEK.map((d, i) => { const t = days.plan[i]; return <Pin key={d} room={room} at={A.days[i]} w={180} h={162} scenes={[HERO, SHELF, WEEKS, END]} live={scene === WEEKS} className="day"><button type="button" aria-pressed={off.includes(i)} onClick={() => setOff((o) => (o.includes(i) ? o.filter((x) => x !== i) : [...o, i].sort()))}><b>{d}</b><span>{off.includes(i) ? "Day off" : t ? t.name : "Rest"}</span>{t && !off.includes(i) && <small>{t.min} min</small>}</button></Pin>; })}
+        </div>
+      </Scene>
+
+      <Scene id="proof">
+        <div className="tx">
+          <h2>Proof anyone can check.</h2>
+          <p>Finish a Cruxion workshop and your certificate gets its own page. Whoever you send it to can check it is real in one tap.</p>
+          <div className="row"><a className="btn line" href="/verify">Check a certificate</a></div>
+        </div>
+        <div className="pic"><Pin room={room} at={A.cert} w={540} h={380} scenes={[PROOF, CLASS, END]} className="cert"><b className="word">Crux<span style={{ color: "#357DF1" }}>ion</span></b><p>This certifies that</p><h3>Your name</h3><p>completed the workshop</p><h4>Build with an Arduino</h4><small>Sample certificate</small></Pin></div>
+      </Scene>
+
+      <Scene id="class">
+        <div className="tx">
+          <h2>Bring your whole class.</h2>
+          <p>Teachers see who is moving and who is stuck, section by section, while there is still time to help.</p>
+          <ul className="roll" aria-label="A sample section">
+            <li><b>Section A, sample</b><span>24 of 60 need help</span></li>
+            <li><span>Loops</span><i style={{ width: "82%" }} /><em>Most have it</em></li>
+            <li><span>Functions</span><i style={{ width: "61%" }} /><em>Getting there</em></li>
+            <li className="low"><span>Recursion</span><i style={{ width: "28%" }} /><em>Teach this again</em></li>
+          </ul>
+          <div className="row"><a className="btn" href={COLLEGES}>For colleges <ArrowRight /></a></div>
+        </div>
+      </Scene>
+
+      <Scene id="end">
+        <div className="tx">
+          <h2>Your desk is ready.</h2>
+          <p>Open a first lesson. No account needed. A phone is enough.</p>
+          <div className="row"><a className={`btn${scene === END ? " next" : ""}`} href={START}>Start free</a><a className="btn line" href={COLLEGES}>For colleges</a></div>
+        </div>
+      </Scene>
+    </div>
+  );
+}
+
+const Scene = ({ id, children }: { id: string; children: React.ReactNode }) => <section data-scene={id} className={`sc sc-${id}`}><div className="stick"><div className="still" />{children}</div></section>;
+
+function Tile({ n, i, room, held, done, off, onTap }: { n: number; i: number; room: Room | null; held: boolean; done: boolean; off: boolean; onTap: (i: number) => void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => (room && ref.current ? room.pin(ref.current, room.face(i), 74, 92, [HERO]) : undefined), [room, i]);
+  return <button ref={ref} type="button" className={`pin tile${held ? " held" : ""}${done ? " done" : ""}`} aria-pressed={held} aria-disabled={off} onClick={() => onTap(i)}><span>{n}</span></button>;
+}
