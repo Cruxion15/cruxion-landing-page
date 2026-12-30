@@ -9,6 +9,6 @@ export const SHOTS: Shot[] = [
   { id: "bench", to: [12.45, -0.5, 0.35], w: 6.0, h: 3.9, az: -18, el: 40, side: "r", tall: { to: [12.45, -0.6, 0.3], w: 5.1, h: 3.7 }, crux: [14.5, 0.2, 0], face: -42, act: "look_curious" },
   { id: "shelf", to: [9.2, 2.1, 6.45], w: 7.2, h: 3.1, az: 0, el: 1, side: "l", tall: { to: [7.6, 2.1, 6.4], w: 3.6, h: 3.1, pan: 3.4 }, crux: [11.55, 2.55, 5.38], face: -10, act: "look_happy" },
   { id: "week", to: [2.6, 3.1, 6.75], w: 5.9, h: 4.7, az: -4, el: 0, side: "r", tall: { to: [1.8, 3.1, 6.5], w: 3.9, h: 4.9, pan: 1.6, cut: 30 }, crux: [2.2, 2.95, 7.16], face: -8, act: "idle" },
-  { id: "class", to: [-13.6, 3, 2.6], w: 6.7, h: 5.9, az: 7, el: 3, side: "l", tall: { to: [-13.4, 3, 3.4], w: 5.6, h: 5.4, cut: 53 }, crux: [-12.0, 2.65, 1.15], face: 8, act: "look_guide" },
+  { id: "class", to: [-13.6, 3, 2.6], w: 6.7, h: 5.9, az: 7, el: 3, side: "l", tall: { to: [-13.4, 3, 3.4], w: 5.6, h: 4.6, oy: 0.2, cut: 60 }, crux: [-12.0, 2.65, 1.15], face: 8, act: "look_guide" },
   { id: "end", to: [3.35, 0.8, 1.42], w: 5.5, h: 3.5, az: -7, el: 11, side: "l", oy: 0.04, tall: { to: [3.3, 0.8, 1.2], w: 5.1, h: 3.4 }, crux: [5.3, 1.0, 0], face: -12, act: "cheer" },
 ];

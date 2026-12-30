@@ -29,16 +29,17 @@ void main(){
  vec3 irr=mix(vec3(1.05,.78,.56),vec3(1.15,1.12,1.08),day)*(.55+.6*max(0.,dot(normalize(vN),normalize(vec3(-.45,.8,.5)))));
 #else
  if(far>.5){ // outside the window: lit here, not from a picture, so it is sharp at any size
-  float up=smoothstep(-4.,42.,vP.y), s=max(0.,dot(normalize(vN),normalize(vec3(-.45,.55,.7)))); vec3 b=vC.rgb*vC.rgb, sky=mix(mix(vec3(.05,.08,.3),vec3(.012,.025,.13),up),mix(vec3(.66,.77,.98),vec3(.33,.48,.92),up),day), c;
+  float up=smoothstep(-4.,42.,vP.y), s=max(0.,dot(normalize(vN),normalize(vec3(-.45,.55,.7)))); vec3 b=vC.rgb*vC.rgb, sky=mix(mix(vec3(.36,.24,.42),vec3(.045,.07,.24),up),mix(vec3(.66,.77,.98),vec3(.33,.48,.92),up),day), c;
   if(vP.z<-90.) c=sky;
   else if(vC.a>.35) c=mix(vec3(1.,.68,.3),vec3(.6,.74,1.),day);
   else if(vC.a>.2) c=mix(vec3(1.,.92,.76),vec3(1.,.97,.88),day);
-  else { c=b*mix(vec3(.09,.12,.34)+vec3(.08,.11,.26)*s,vec3(.42,.48,.66)+vec3(.62,.55,.44)*s,day); c=mix(c,sky,.6*smoothstep(18.,85.,-vP.z)); }
+  else { c=b*mix(vec3(.15,.17,.36)+vec3(.14,.14,.24)*s,vec3(.42,.48,.66)+vec3(.62,.55,.44)*s,day); c=mix(c,sky,.6*smoothstep(18.,85.,-vP.z)); }
+  if(vC.r>.97&&vC.b<.95&&vC.a<.05) c=mix(vec3(1.,.86,.6),c,day); // the clock is lit in the evening
   gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
   return; }
  vec3 l=mix(texture2D(a,vU).rgb,texture2D(b,vU).rgb,day);
- vec3 irr=l*l*4.*mix(1.12,1.24,day);
+ vec3 irr=l*l*4.*mix(1.12,1.24,day); irr=mix(mix(vec3(dot(irr,vec3(.3,.59,.11))),irr,.5)*vec3(1.12,1.14,1.2)+vec3(.075,.085,.12),irr,day); // evening: soft and even, never orange
 #endif
  vec3 base=vC.rgb*vC.rgb*pow(texture2D(sheet,vA).rgb,vec3(2.2))*dye; float r=vF.x, metal=step(.75,vF.y);
  if(vF.y>.25&&vF.y<.75){ float k=floor((vP.z+20.)/1.52); vec2 q=abs(vN.x)>.6?vec2(k*.37,k*.21):vec2(vP.x*.17+k*.37,(vP.z-vP.y)*.38+k*.21); vec3 g=pow(textureGrad(wood,q,dFdx(vP.xx)*.17,dFdy(vP.xx)*.17).rgb,vec3(2.2))*(abs(vN.x)>.6?.6:1.); base=g*(.45+.55*base/vec3(.474,.236,.1))*1.12; r+=.22-g.g*.7; }
@@ -50,7 +51,7 @@ void main(){
  vec3 c=base*irr*mix(1.,.38,metal)+look(reflect(-E,N),r)*F*mix(1.-r*.75,1.,metal)*smoothstep(-.12,.5,lum)+vC.rgb*vC.rgb*vC.a*mix(4.,1.5,day)+emit*(.35+.65*base);
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
- gl_FragColor.rgb=mix(vec3(dot(gl_FragColor.rgb,vec3(.3,.59,.11))),gl_FragColor.rgb,1.24); gl_FragColor.rgb=pow(max(gl_FragColor.rgb,0.),vec3(1.2))*1.12;
+ gl_FragColor.rgb=mix(vec3(dot(gl_FragColor.rgb,vec3(.3,.59,.11))),gl_FragColor.rgb,mix(.86,1.24,day)); gl_FragColor.rgb=pow(max(gl_FragColor.rgb,0.),vec3(mix(1.04,1.2,day)))*1.12;
  #include <colorspace_fragment>
  gl_FragColor.rgb=mix(gl_FragColor.rgb,high,smoothstep(8.6,13.4,vP.y)); gl_FragColor.rgb=mix(gl_FragColor.rgb,low,smoothstep(-1.2,-1.9,vP.y));
 }`;
@@ -220,7 +221,7 @@ export class Room {
   tag(el: HTMLElement, at: () => T.Vector3, scenes: number[]) { const t: Tag = { el, at, scenes, on: false }; this.tags.push(t); return () => { this.tags = this.tags.filter((q) => q !== t); }; }
 
   setMood(m: Mood) { if (m === this.mood) return; this.mood = m; void this.light(m).then(() => { if (this.dead || this.mood !== m) return; for (const k in this.mats) { const u = this.mats[k].uniforms, n = this.tex[k + "night"], d = this.tex[k + "day"]; u.a.value = n ?? d; u.b.value = d ?? n; } this.see.a.value = this.tex.envnight ?? this.tex.envday; this.see.b.value = this.tex.envday ?? this.tex.envnight; gsap.to(this.day, { v: m === "day" ? 1 : 0, duration: this.calm ? 0 : 1.1, ease: "power1.inOut", onUpdate: () => this.tint() }); }); }
-  private tint() { const d = this.day.v; this.dayU.value = d; this.hemi.color.set("#8EA2FF").lerp(new T.Color("#EAF0FF"), d); this.hemi.groundColor.set("#7A4E30").lerp(new T.Color("#E6DDDA"), d); this.hemi.intensity = mix(1.55, 2.0, d); this.key.color.set("#FFC98C").lerp(new T.Color("#FFF1DC"), d); this.key.intensity = mix(2.0, 1.5, d); const rgb = (n: string, m: string, v: T.Vector3) => { const h = (x: string, i: number) => parseInt(x.slice(1 + i * 2, 3 + i * 2), 16) / 255; v.set(...([0, 1, 2].map((i) => mix(h(n, i), h(m, i), d)) as XYZ)); }; rgb("#1C3C9C", "#A9BBF2", this.high.value); rgb("#0E1433", "#6E7FC4", this.low.value); }
+  private tint() { const d = this.day.v; this.dayU.value = d; this.hemi.color.set("#8EA2FF").lerp(new T.Color("#EAF0FF"), d); this.hemi.groundColor.set("#8E8CA8").lerp(new T.Color("#E6DDDA"), d); this.hemi.intensity = mix(1.55, 2.0, d); this.key.color.set("#FFEBD6").lerp(new T.Color("#FFF1DC"), d); this.key.intensity = mix(2.0, 1.5, d); const rgb = (n: string, m: string, v: T.Vector3) => { const h = (x: string, i: number) => parseInt(x.slice(1 + i * 2, 3 + i * 2), 16) / 255; v.set(...([0, 1, 2].map((i) => mix(h(n, i), h(m, i), d)) as XYZ)); }; rgb("#1C3C9C", "#A9BBF2", this.high.value); rgb("#0E1433", "#6E7FC4", this.low.value); }
 
   resize = () => {
     this.W = this.canvas.clientWidth || innerWidth; this.H = this.canvas.clientHeight || innerHeight; this.gl.setPixelRatio(this.ratio); this.gl.setSize(this.W, this.H, false); this.cam.aspect = this.W / this.H;
