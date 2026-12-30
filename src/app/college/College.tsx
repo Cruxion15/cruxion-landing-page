@@ -24,8 +24,8 @@ interface Card { img: string; r: Rect; round: number; wide: Rise; tall?: Rise }
 const f = (dx: number, dz: number, s: number, out = 1.15): Rise => ({ out, dx, dz, s });
 const CARDS: Card[] = [
   { img: "principal-0", r: [225.27, 14.08, 760.83, 195.06], round: 24, wide: f(0, -0.14, 1.08, 0.7), tall: f(0, 0.1, 1.12, 0.3) },
-  { img: "principal-1", r: [610.95, 391.5, 182.3, 96.41], round: 16, wide: f(-1.95, 0.1, 1.75, 0.7), tall: f(-1.35, -0.35, 1.9, 0.55) },
-  { img: "principal-2", r: [803.8, 391.5, 182.3, 96.41], round: 18, wide: f(1.05, 0.25, 1.75, 0.7), tall: f(0.35, -0.35, 1.9, 0.55) },
+  { img: "principal-1", r: [610.95, 391.5, 182.3, 96.41], round: 16, wide: f(-1.5, 0.05, 1.6, 0.8), tall: f(-1.35, -0.35, 1.9, 0.55) },
+  { img: "principal-2", r: [803.8, 391.5, 182.3, 96.41], round: 18, wide: f(0.62, -0.2, 1.6, 0.8), tall: f(0.35, -0.35, 1.9, 0.55) },
   { img: "coding-0", r: [658.6, 137.5, 530.74, 484.72], round: 16, wide: f(-0.3, 0.02, 1.25) },
   { img: "aptitude-0", r: [341.41, 427.81, 614.78, 102.23], round: 16, wide: f(-0.2, 0.05, 1.7) },
   { img: "sql-0", r: [256.5, 198.39, 355.78, 236.31], round: 18, wide: f(0.1, -0.2, 2.1) },
@@ -33,8 +33,8 @@ const CARDS: Card[] = [
   { img: "system-design-0", r: [267.5, 443.2, 164.25, 99.92], round: 16, wide: f(-0.15, 0, 2.6) },
   { img: "system-design-1", r: [791.92, 443.2, 164.27, 99.92], round: 16, wide: f(-0.1, 0, 2.6) },
   { img: "test-aptitude-0", r: [931.73, 177, 320.27, 501], round: 16, wide: f(0.05, 0, 1.35) },
-  { img: "test-code-0", r: [715.53, 643, 269.23, 72], round: 12, wide: f(-0.9, 0.2, 2.1), tall: f(-0.55, 0.65, 2.3) },
-  { img: "test-code-1", r: [994.77, 643, 269.23, 72], round: 12, wide: f(0.02, 0.2, 2.1), tall: f(-0.6, 0.05, 2.3) },
+  { img: "test-code-0", r: [715.53, 643, 269.23, 72], round: 12, wide: f(-1.2, 0.2, 2), tall: f(-0.55, 0.65, 2.3) },
+  { img: "test-code-1", r: [994.77, 643, 269.23, 72], round: 12, wide: f(-0.4, 0.2, 2), tall: f(-0.6, 0.05, 2.3) },
   { img: "test-sql-0", r: [421, 481, 859, 213], round: 14, wide: f(-0.1, 0.15, 1.3) },
   { img: "test-explain-0", r: [851.73, 386, 396.27, 180], round: 14, wide: f(-0.35, 0, 1.9) },
   { img: "lock-0", r: [584.08, 338.5, 495.92, 74], round: 12, wide: f(-0.35, 0.2, 1.85) },
@@ -48,12 +48,12 @@ const CARDS: Card[] = [
   { img: "follow-1", r: [803.8, 167.64, 182.3, 72.98], round: 18, wide: f(0.05, 0.1, 2.4) },
   { img: "placement-0", r: [225.27, 235.05, 760.83, 159.94], round: 24, wide: f(0.15, 0, 1.4) },
   { img: "dean-0", r: [483.56, 174.67, 244.22, 272.8], round: 16, wide: f(0, 0, 1.7) },
-  { img: "teacher-0", r: [225.27, 14.08, 760.83, 172.5], round: 24, wide: f(0.15, -0.05, 1.35) },
+  { img: "teacher-0", r: [225.27, 14.08, 760.83, 172.5], round: 24, wide: f(0.15, -0.3, 1.35) },
 ];
 /** Which screen a card belongs to, and its turn among that screen's cards. */
 const OF = CARDS.map((c) => ({ screen: c.img.slice(0, -2), turn: +c.img.slice(-1) }));
 const LIFT = CARDS.map((c) => ({ at: corners(c.r), wide: corners(c.r, c.wide), tall: corners(c.r, c.tall ?? c.wide) }));
-const clear = (r: Room) => { r.free = 0.41; r.clear(); }, src = (s: string, w: number) => `/room/screens/${s}-${w}.webp`;
+const clear = (r: Room) => { r.free = -1; r.clear(); }, src = (s: string, w: number) => `/room/screens/${s}-${w}.webp`;
 
 export function College() {
   const canvas = useRef<HTMLCanvasElement>(null), root = useRef<HTMLDivElement>(null), [room, flat] = useRoom(canvas, clear, COLLEGE);
@@ -63,11 +63,12 @@ export function College() {
   useEffect(() => {
     const still = matchMedia("(prefers-reduced-motion:reduce)").matches; let raf = 0; const read = () => {
       raf = 0; const vh = innerHeight, upright = innerWidth < vh, all = root.current!.querySelectorAll<HTMLElement>("[data-scene]"); let at = 0;
-      all.forEach((s, i) => { const top = s.getBoundingClientRect().top / vh; if (top < 0.5) at = i; s.querySelector<HTMLElement>(".tx")!.style.opacity = `${1 - clamp((top - 0.04) / (upright ? 0.2 : 0.6))}`; }); // words wait until the plain area is ready for them
+      all.forEach((s, i) => { const top = s.getBoundingClientRect().top / vh; if (top < 0.5) at = i; s.querySelector<HTMLElement>(".tx")!.style.opacity = `${1 - clamp((top - 0.04) / (upright ? 0.2 : COLLEGE[i].side === "c" ? 0.1 : 0.6))}`; }); // words wait until the plain area is ready for them
       const r = all[at].getBoundingClientRect(), n = STOPS[at].shows.length, along = clamp(-r.top / Math.max(1, r.height - vh)) * n, k = Math.min(n - 1, Math.floor(along)), t = along - k; setTall(upright); setScene(at); setPart(k);
+      all[0].querySelector<HTMLElement>(".tx")!.style.visibility = !at && !upright && t > 0.5 && document.documentElement.dataset.room ? "hidden" : ""; // the camera is inside the laptop, so the first words are gone
       const now = STOPS[at].shows[k][1], cards = root.current!.querySelectorAll<HTMLElement>(".card"), slots = root.current!.querySelectorAll<HTMLElement>(".slot");
       OF.forEach((c, i) => { // each piece pops out in turn, waits to be read, and goes back in before the screen changes
-        const rise = !at || still ? 1 : clamp((t - 0.1 - c.turn * 0.1) / 0.2), up = c.screen !== now ? 0 : Math.min(rise, still ? 1 : clamp((1 - t) / 0.1));
+        const from = at ? 0.1 : upright ? 0.12 : 0.5, rise = still ? 1 : clamp((t - from - c.turn * 0.1) / (at ? 0.2 : 0.14)), up = c.screen !== now ? 0 : Math.min(rise, still ? 1 : clamp((1 - t) / 0.1)); // at the start the camera goes in first
         cards[i].dataset.up = up.toFixed(3); slots[i].style.opacity = `${clamp(up * 5)}`;
       });
     };
@@ -80,10 +81,8 @@ export function College() {
   const now = STOPS[scene].shows[part]?.[1] ?? STOPS[scene].shows[0][1];
 
   return (
-    <div ref={root} className={`jy co at-${COLLEGE[scene].side}${flat ? " flat" : ""}`}>
+    <div ref={root} className={`jy co at-${COLLEGE[scene].side}${scene ? " on" : ""}${flat ? " flat" : ""}`}>
       <canvas ref={canvas} className="world" aria-hidden="true" />
-      <div className="dim" aria-hidden="true"><i className="l" /><i className="r" /><i className="t" /></div>
-
       <div className="show" aria-hidden="true">
         <Pin room={room} at={A.screen} w={W} h={H} scenes={ALL} lid live={false} className="ide">
           <div className="mac"><b>Cruxion</b><span>Lesson</span><span>View</span><i /><time>Tue 9:41</time></div>
@@ -100,6 +99,9 @@ export function College() {
           </Pin>
         ))}
       </div>
+
+      {/* After the screens, so the plain area for words lies over them too. */}
+      <div className="dim" aria-hidden="true"><i className="l" /><i className="r" /><i className="t" /></div>
 
       {STOPS.map((s, i) => {
         const k = i === scene ? part : 0, Title = i ? "h2" : "h1", line = s.shows[k]?.[2];

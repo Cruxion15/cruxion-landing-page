@@ -265,7 +265,7 @@ export class Room {
     // The page colour closes in on the side where the next words will land, before they arrive.
     const root = this.canvas.parentElement!.style, veil = (k: Shot["side"]) => Math.max(s.side === k ? 1 - ease(clamp((at.u - 0.4) / 0.4)) : 0, n?.side === k ? ease(clamp((at.u - 0.15) / 0.4)) : 0).toFixed(3);
     this.veils = [+veil("r") * (1 - this.dive), +veil("l")];
-    root.setProperty("--l", (+veil("r") * (1 - this.dive)).toFixed(3)); document.documentElement.style.setProperty("--dive", this.dive.toFixed(3)); root.setProperty("--r", veil("l")); root.setProperty("--t", veil("c")); if (this.W < this.H) { this.cut = mix(this.plain(s), n ? this.plain(n) : 44, ease(at.u)); root.setProperty("--cut", `${this.cut.toFixed(1)}%`); }
+    root.setProperty("--l", (+veil("r") * (1 - this.dive)).toFixed(3)); document.documentElement.style.setProperty("--dive", this.dive.toFixed(3)); root.setProperty("--r", veil("l")); root.setProperty("--t", (+veil("c") * (1 - this.dive)).toFixed(3)); if (this.W < this.H) { this.cut = mix(this.plain(s), n ? this.plain(n) : 44, ease(at.u)); root.setProperty("--cut", `${this.cut.toFixed(1)}%`); }
 
     // Crux heads for the next mark a little before the camera gets there.
     const mark = u > 0.35 && n ? n : s; this.crux.goto(V((this.W < this.H && mark.tall?.crux) || mark.crux), mark.face * rad, mark.act); this.crux.gaze(this.mouse); this.crux.update(dt);
