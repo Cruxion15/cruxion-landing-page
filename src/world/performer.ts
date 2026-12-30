@@ -45,7 +45,7 @@ export class Performer {
   update(dt: number) {
     this.clock += dt; const at = this.root.position; let yaw = this.face, air = 0;
     if (this.leap) {
-      const l = this.leap; l.t += dt / l.d; const u = clamp(l.t); at.lerpVectors(l.from, l.to, u); const base = mix(l.from.y, l.to.y, u), top = l.h - Math.max(l.from.y, l.to.y); at.y = base + 4 * (top + Math.abs(l.to.y - l.from.y) * 0.25) * u * (1 - u); air = 1; yaw = clamp((l.to.x - l.from.x) * 0.3, -0.9, 0.9); this.play("look_happy", 0.12);
+      const l = this.leap; l.t += dt / l.d; const u = clamp(l.t); at.lerpVectors(l.from, l.to, u * u * (3 - 2 * u)); /* up first, then across, so he clears the laptop lid */ const base = mix(l.from.y, l.to.y, u), top = l.h - Math.max(l.from.y, l.to.y); at.y = base + 4 * (top + Math.abs(l.to.y - l.from.y) * 0.25) * u * (1 - u); air = 1; yaw = clamp((l.to.x - l.from.x) * 0.3, -0.9, 0.9); this.play("look_happy", 0.12);
       if (u >= 1) { this.leap = null; at.copy(l.to); this.vs += 5; this.v.set(0, 0, 0); }
     } else {
       const go = this.target.clone().sub(at), far = go.length(); if (Math.abs(go.x) > 1.3) { go.z = Math.max(2.15, this.target.z) - at.z; if (Math.abs(go.z) > 0.7) go.x *= 0.12; } // long walks go round the front of the desk, not through the laptop

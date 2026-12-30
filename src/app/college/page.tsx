@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <Frame fonts={fontVars} nav={[["For students", "/home"], ["Learn", START]]} act={["Talk to us", "#talk"]}>
+    <Frame fonts={fontVars} nav={[["For students", "/"], ["Learn", START]]} act={["Talk to us", "#talk"]}>
       <main><College /><Talk /></main>
       <Foot />
     </Frame>

@@ -15,14 +15,14 @@ html {
 }
 
 body {
-  background: #020617;
-  color: #f1f5f9;
+  background: #E9EDF9;
+  color: #171B36;
   overflow-x: clip;
 }
 
 ::selection {
-  background: rgba(59, 130, 246, 0.3);
-  color: #f1f5f9;
+  background: #A9BAFF;
+  color: #171B36;
 }
 
 ::-webkit-scrollbar {
@@ -30,42 +30,18 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #020617;
+  background: #E9EDF9;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #8DA2F0;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #2F45B8;
 }
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-
-  .gradient-text-blue {
-    @apply bg-gradient-to-r from-primary-blue to-primary-light bg-clip-text text-transparent;
-  }
-
-  .glass-card {
-    @apply bg-surface-card/80 backdrop-blur-xl border border-border-subtle rounded-2xl transition-all duration-500;
-  }
-
-  .glass-card:hover {
-    border-color: rgba(59, 130, 246, 0.25);
-    box-shadow: 0 0 40px rgba(59, 130, 246, 0.08), 0 4px 20px rgba(0, 0, 0, 0.3);
-    background: rgba(15, 23, 42, 0.95);
-    transform: translateY(-2px);
-  }
-
-  .glass-card-hover {
-    @apply glass-card;
-  }
-}
 
 /* ─── Mobile touch optimisation ─── */
 button, a, [role="button"] {

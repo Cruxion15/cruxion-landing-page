@@ -14,12 +14,12 @@ export const SHOTS: Shot[] = [
 ];
 
 /** The colleges page: the same laptop all the way down, close enough to read, seen from a new side at every stop. Beside it there is no room for Crux, who looks over the lid instead. */
-const right: XYZ = [3.3, 2.75, 1.85], left: XYZ = [2.1, 2.75, 1.85], T = { to: [2.7, 0.7, 1.15] as XYZ, w: 3.95, h: 2.6, el: 15, crux: [3.85, -2.7, 0] as XYZ }, by: XYZ = [3.0, -2.9, 0];
+const right: XYZ = [3.3, 3.22, 1.85], left: XYZ = [2.1, 3.22, 1.85], T = { to: [2.7, 0.7, 1.15] as XYZ, w: 3.95, h: 2.6, el: 12, crux: [2.1, 3.22, 1.85] as XYZ };
 export const COLLEGE: Shot[] = [
-  { id: "ready", to: [2.7, 1.2, 1.2], w: 7.6, h: 3.2, az: 0, el: 11, side: "c", under: [0.48, 0.5], tall: { ...T, cut: 45, crux: [3.6, -2.2, 0] }, dive: { to: [2.7, 2.16, 1.45], w: 4.6, h: 2.32, fw: 0.96, fh: 0.78, el: 11, oy: 0.035 }, crux: [5.25, 1.0, 0], face: -22, act: "look_happy" },
-  { id: "practise", to: [2.7, 1.2, 1.4], w: 4.15, h: 3.2, oy: 0.08, az: 10, el: 11, side: "l", under: [0, 0.42], tall: { ...T, cut: 38 }, crux: left, face: 24, act: "look_guide" },
-  { id: "test", to: [2.7, 1.2, 1.4], w: 4.15, h: 3.2, oy: 0.08, az: -10, el: 11, side: "r", under: [0, 0.42], tall: { ...T, cut: 38, crux: by }, crux: right, face: -26, act: "look_curious" },
-  { id: "lock", to: [2.7, 1.2, 1.4], w: 4.15, h: 3.2, oy: 0.08, az: 13, el: 13, side: "l", under: [0, 0.42], tall: { ...T, cut: 38 }, crux: left, face: 24, act: "think" },
-  { id: "report", to: [2.7, 1.2, 1.55], w: 5.6, h: 2.5, az: 3, el: 11, side: "c", under: [0.4, 0.43], tall: { ...T, cut: 38, crux: [3.4, -2.9, 0] }, crux: [0.2, 0.4, 0], face: 20, act: "look_happy" },
-  { id: "people", to: [2.7, 1.2, 1.4], w: 4.15, h: 3.2, oy: 0.08, az: -12, el: 12, side: "r", under: [0, 0.42], tall: { ...T, cut: 38, crux: by }, crux: right, face: -26, act: "look_happy" },
+  { id: "ready", to: [2.7, 1.2, 1.2], w: 7.6, h: 3.2, az: 0, el: 11, side: "c", under: [0.48, 0], tall: { ...T, cut: 30 }, dive: { to: [2.7, 2.16, 1.45], w: 4.6, h: 2.32, fw: 0.96, fh: 0.78, el: 11, oy: 0.035 }, crux: [5.25, 1.0, 0], face: -22, act: "look_happy" },
+  { id: "practise", to: [2.7, 1.2, 1.4], w: 4.15, h: 3.2, oy: 0.115, az: 10, el: 11, side: "l", under: [0, 0], tall: { ...T, cut: 30 }, crux: left, face: 24, act: "look_guide" },
+  { id: "test", to: [2.7, 1.2, 1.4], w: 4.15, h: 3.2, oy: 0.115, az: -10, el: 11, side: "r", under: [0, 0], tall: { ...T, cut: 30 }, crux: right, face: -26, act: "look_curious" },
+  { id: "lock", to: [2.7, 1.2, 1.4], w: 4.15, h: 3.2, oy: 0.115, az: 13, el: 13, side: "l", under: [0, 0], tall: { ...T, cut: 30 }, crux: left, face: 24, act: "think" },
+  { id: "report", to: [2.7, 1.2, 1.55], w: 5.6, h: 2.5, az: 3, el: 11, side: "c", under: [0.4, 0], tall: { ...T, cut: 30 }, crux: [0.2, 0.4, 0], face: 20, act: "look_happy" },
+  { id: "people", to: [2.7, 1.2, 1.4], w: 4.15, h: 3.2, oy: 0.115, az: -12, el: 12, side: "r", under: [0, 0], tall: { ...T, cut: 30 }, crux: right, face: -26, act: "look_happy" },
 ];

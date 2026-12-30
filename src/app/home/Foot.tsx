@@ -2,9 +2,8 @@ import { Wordmark } from "@/brand/Wordmark";
 import { COLLEGES, START } from "../new/links";
 
 const FOOT: [string, [string, string][]][] = [
-  ["Learn", [["All subjects", START], ["Computer science", "/cs-track"], ["Electronics", "/ec-track"], ["Daily practice", "/cruxion-pulse"]]],
-  ["Colleges", [["For colleges", COLLEGES], ["The curriculum", "/ai-native-curriculum"], ["How we verify", "/understanding-verification"], ["Verify a certificate", "/verify"]]],
-  ["Company", [["Team", "/team"], ["Careers", "/careers"], ["FAQ", "/faq"], ["Glossary", "/glossary"], ["LinkedIn", "https://www.linkedin.com/company/cruxion/"]]],
+  ["Cruxion", [["Start learning", START], ["For colleges", COLLEGES], ["Verify a certificate", "/verify"]]],
+  ["Company", [["Team", "/team"], ["Questions", "/faq"], ["LinkedIn", "https://www.linkedin.com/company/cruxion/"]]],
 ];
 
 export const Foot = () => (

@@ -10,7 +10,7 @@ export function Frame({ fonts, nav, act = ["Start free", START], children }: { f
   return (
     <div className={`cx ${fonts}`}>
       <header className="hd">
-        <a href="/home" className="hd-b" aria-label="Cruxion home"><Wordmark /></a>
+        <a href="/" className="hd-b" aria-label="Cruxion home"><Wordmark /></a>
         <nav aria-label="Main">{links.map(([t, h]) => <a key={h} href={h}>{t}</a>)}</nav>
         <div className="hd-s">
           <a className="btn line in" href={SIGN_IN}>Sign in</a>

@@ -229,13 +229,14 @@ export class Room {
 
   private words: number[] = [];
   /** How far down an upright screen the plain area reaches, in percent. */
-  private plain(s: Shot) { return Math.max(s.tall?.cut ?? 44, s.under ? this.words[this.shots.indexOf(s)] * 100 : 0); }
+  private plain(s: Shot) { return Math.max(s.tall?.cut ?? 44, (this.words[this.shots.indexOf(s)] ?? 0) * 100 + (s.under ? 0 : 1)); }
   private pose(s: Shot, t: number) {
     const tall = this.W < this.H, k = tall ? s.tall : undefined, to = V((k?.to ?? s.to) as XYZ), w = k?.w ?? s.w, h = k?.h ?? s.h, el = (k?.el ?? s.el) * rad, az = s.az * rad, fov = tall ? 32 : 28;
     if (k?.pan) to.x += k.pan * ease(t);
-    let oy = tall ? (k?.oy ?? 0.17) : s.side === "c" ? (s.oy ?? 0.13) : (s.oy ?? 0.03);
-    const under = s.under ? Math.max(s.under[+tall], (this.words[this.shots.indexOf(s)] ?? 0) + (tall ? 0.05 : 0.04)) : 0; // the laptop's top edge stays below the words, however short the screen
-    const fw = tall ? 0.96 : s.side === "c" ? 0.96 : 0.56, fh = s.under && !tall && s.side === "c" ? 0.56 * (1 - under) / (1 - s.under[0]) : tall ? 0.56 : s.side === "c" ? 0.66 : 0.82, tan = Math.tan((fov / 2) * rad);
+    const less = tall && !s.under ? Math.max(0, this.plain(s) - (k?.cut ?? 44)) / 100 : 0; // words that need more room push the picture down and make it smaller
+    let oy = tall ? (k?.oy ?? 0.17) + less * 0.75 : s.side === "c" ? (s.oy ?? 0.13) : (s.oy ?? 0.03);
+    const under = s.under ? Math.max(s.under[+tall], (this.words[this.shots.indexOf(s)] ?? 0) + (tall ? 0.16 : 0.04)) : 0; // the laptop's top edge stays below the words, however short the screen
+    const fw = tall ? 0.96 : s.side === "c" ? 0.96 : 0.56, fh = s.under && !tall && s.side === "c" ? 0.56 * (1 - under) / (1 - s.under[0]) : tall ? 0.56 - less * 0.5 : s.side === "c" ? 0.66 : 0.82, tan = Math.tan((fov / 2) * rad);
     const d = Math.max(h / (2 * tan * fh), w / (2 * tan * (this.W / this.H) * fw)) * (this.calm ? 1 : 1 - 0.035 * t);
     const dir = new T.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     if (s.under && (tall || s.side === "c")) oy = under - 0.5 + (tall ? 0.42 * this.W / this.H : 0.482 * fh);
@@ -305,8 +306,8 @@ export class Room {
       if (on) { const out = p.book === undefined ? 0 : this.pull.value[p.book] * 0.55; pts = p.at.map((q, k) => (p.up ? q.clone().lerp(p.up[k], pop(p.high)) : q)).map((v) => this.flat(p.lid ? this.open(v) : out ? this.q.copy(v).setZ(v.z + out).clone() : v)); on = pts.every((x) => x[2] < 1) && pts.some((x) => x[0] > -200 && x[0] < this.W + 200 && x[1] > -200 && x[1] < this.H + 200) && (this.W > this.H || !!p.up || (pts[0][1] + pts[2][1]) / 2 > (this.H * (this.cut + 4)) / 100); }
       if (on !== p.on) { p.on = on; p.el.style.visibility = on ? "visible" : "hidden"; }
       if (on && p.el.classList.contains("pg")) p.el.style.opacity = `${p.scenes.includes(i) ? 1 - clamp(u * 5) : clamp(u * 5 - 4)}`; // the next words arrive where the notebook was
-      else if (on) { // nothing pinned shows through the plain side while the room moves
-        const xs = pts.map((x) => x[0] / this.W); p.el.style.opacity = this.W < this.H ? "1" : `${(1 - Math.max(this.veils[1] * clamp((Math.max(...xs) - 0.98 + this.free) / 0.08), this.veils[0] * clamp((this.free - Math.min(...xs)) / 0.08))).toFixed(2)}`;
+      else if (on) { // nothing pinned shows through the plain side while the room moves, but the screen stays bright while the camera goes into it
+        const xs = pts.map((x) => x[0] / this.W); p.el.style.opacity = this.W < this.H ? "1" : `${(1 - Math.max(this.veils[1] * clamp((Math.max(...xs) - 0.98 + this.free) / 0.08), this.veils[0] * (1 - clamp(this.dive * 12)) * clamp((this.free - Math.min(...xs)) / 0.08))).toFixed(2)}`;
       }
       if (on) p.el.style.transform = `matrix3d(${onto(p.w, p.h, pts.map((x) => [x[0], x[1]] as P2)).map((v) => +v.toFixed(7)).join(",")})`;
     }

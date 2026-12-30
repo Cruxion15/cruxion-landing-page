@@ -13,3 +13,7 @@ export function corners([x, y, w, h]: Rect, r?: Rise): number[][] {
   const s = r?.s ?? 1, cx = x + w / 2, cy = y + h / 2, a = (w / 2) * s, b = (h / 2) * s;
   return [at(cx - a, cy - b, r), at(cx + a, cy - b, r), at(cx + a, cy + b, r), at(cx - a, cy + b, r)];
 }
+
+/** On an upright screen a card is placed by how it should look: its width as a share of the laptop screen, then where its middle goes (0 to 1). */
+export type Place = [wide: number, x: number, y: number];
+export const put = ([x, y, w, h]: Rect, [wide, px, py]: Place): Rise => ({ out: 0.35, s: (wide * W) / w, dx: ((px * W - x - w / 2) * X[0]) / W, dz: ((py * (H - BAR) - y - h / 2) * Y[2]) / H });

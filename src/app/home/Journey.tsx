@@ -31,7 +31,7 @@ export function Journey() {
   // Scroll is the only clock: it says which scene we are in and how far the program has run.
   useEffect(() => {
     let raf = 0; const read = () => { raf = 0; const vh = innerHeight, all = root.current!.querySelectorAll<HTMLElement>("[data-scene]"); let at = 0;
-      const soon = innerWidth < innerHeight ? 0.2 : 0.6;
+      const soon = innerWidth < innerHeight ? 0.12 : 0.6;
       // Words wait until the plain area is ready for them, so they never cross the picture.
       all.forEach((s, i) => { const top = s.getBoundingClientRect().top / vh; if (top < 0.5) at = i; s.querySelector<HTMLElement>(".tx")!.style.opacity = `${1 - clamp((top - 0.04) / soon)}`; }); setScene(at);
       const upright = innerWidth < innerHeight, dives = !upright && document.documentElement.dataset.room === "on", r = all[RUN].getBoundingClientRect(), t = clamp(-r.top / (r.height - vh)), from = dives ? INTO : 0;
@@ -152,10 +152,10 @@ export function Journey() {
           <h2>Bring your whole class.</h2>
           <p>Teachers see who is moving and who is stuck, section by section, while there is still time to help.</p>
           <ul className="roll" aria-label="A sample section">
-            <li><b>Section A, sample</b><span>24 of 60 need help</span></li>
-            <li><span>Loops</span><i style={{ width: "82%" }} /><em>Most have it</em></li>
-            <li><span>Functions</span><i style={{ width: "61%" }} /><em>Getting there</em></li>
-            <li className="low"><span>Recursion</span><i style={{ width: "28%" }} /><em>Teach again</em></li>
+            <li><b>Section A, sample</b><span>6 of 24 need a call</span></li>
+            <li><span>On track</span><i style={{ width: "62%" }} /><em>15 students</em></li>
+            <li><span>Slowing</span><i style={{ width: "13%" }} /><em>3 students</em></li>
+            <li className="low"><span>Quiet</span><i style={{ width: "25%" }} /><em>Call today</em></li>
           </ul>
           <div className="row"><a className="btn" href={COLLEGES}>For colleges <ArrowRight /></a></div>
         </div>
