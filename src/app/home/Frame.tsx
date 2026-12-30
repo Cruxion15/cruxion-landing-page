@@ -1,8 +1,8 @@
 import { Menu } from "@/brand/icons";
 import { Wordmark } from "@/brand/Wordmark";
-import { COLLEGES, PRICING, SIGN_IN, START } from "../new/links";
+import { COLLEGES, SIGN_IN, START } from "../new/links";
 
-const NAV: [string, string][] = [["Learn", START], ["Colleges", COLLEGES], ["Pricing", PRICING]];
+const NAV: [string, string][] = [["Learn", START], ["Colleges", COLLEGES]];
 
 export function Frame({ fonts, children }: { fonts: string; children: React.ReactNode }) {
   return (
