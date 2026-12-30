@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, Play, Redo } from "@/brand/icons";
 import type { Room } from "@/world/engine";
+import { Pin, Scene, useRoom } from "./Pin";
 import A from "@/world/anchors.json";
 import { NUMS, TARGET, clamp, current, pairs, run } from "@/world/math";
 import { APP, COLLEGES, START } from "../new/links";
@@ -11,16 +12,9 @@ import { WEEK, layWeek } from "./week";
 
 /** How much of the lesson scene is spent flying into the laptop before the lines start, on wide screens. */
 const INTO = 0.6;
+const WAKE = (r: Room) => r.ringOn(true);
 const LINES = run(), HERO = 0, RUN = 1, SLIP = 2, BENCH = 3, SHELF = 4, WEEKS = 5, END = 7;
 
-/** Real HTML that lies on something in the room. Without the room it is an ordinary block in the picture area. */
-function Pin({ room, at, w, h, scenes, book, lid, className = "", live = true, children }: { room: Room | null; at: number[][]; w: number; h: number; scenes: number[]; book?: number; lid?: boolean; className?: string; live?: boolean; children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (ref.current) ref.current.inert = !!room && !live; }, [room, live]); // seen from another stop it is scenery, not a control
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the anchors are constants
-  useEffect(() => (room && ref.current ? room.pin(ref.current, at, w, h, scenes, book, lid) : undefined), [room, w, h]);
-  return <div ref={ref} className={`pin ${className}`} style={{ width: w, height: h }}>{children}</div>;
-}
 function Say({ room, scenes, children }: { room: Room | null; scenes: number[]; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -29,24 +23,10 @@ function Say({ room, scenes, children }: { room: Room | null; scenes: number[]; 
 }
 
 export function Journey() {
-  const [room, setRoom] = useState<Room | null>(null), canvas = useRef<HTMLCanvasElement>(null), root = useRef<HTMLDivElement>(null);
-  const [flat, setFlat] = useState(false), [tall, setTall] = useState(false), [inside, setInside] = useState(false), [scene, setScene] = useState(0), [step, setStep] = useState(0);
+  const canvas = useRef<HTMLCanvasElement>(null), [room, flat] = useRoom(canvas, WAKE), root = useRef<HTMLDivElement>(null);
+  const [tall, setTall] = useState(false), [inside, setInside] = useState(false), [scene, setScene] = useState(0), [step, setStep] = useState(0);
   const [held, setHeld] = useState<number | null>(null), [busy, setBusy] = useState(false), [miss, setMiss] = useState<[number, number] | null>(null), [solved, setSolved] = useState<"you" | "crux" | null>(null);
   const [led, setLed] = useState<"off" | "on" | "burnt">("off"), [book, setBook] = useState(0), [off, setOff] = useState<number[]>([]);
-
-  // The room arrives after the words are on screen. If it cannot, the page already works without it.
-  useEffect(() => {
-    let live = true, made: Room | null = null;
-    const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-    if (net?.saveData || /2g/.test(net?.effectiveType ?? "") || new URLSearchParams(location.search).has("flat")) { setFlat(true); return; }
-    const start = () => void import("@/world/engine").then(async ({ Room }) => {
-      if (!live || !canvas.current) return;
-      made = new Room(canvas.current, matchMedia("(prefers-reduced-motion:reduce)").matches);
-      await made.load(); if (live) { made.ringOn(true); setRoom(made); (window as unknown as { room?: Room }).room = made; }
-    }).catch(() => { made?.stop(); made = null; if (live) setFlat(true); });
-    const idle = typeof requestIdleCallback === "function", id = idle ? requestIdleCallback(start, { timeout: 1200 }) : +setTimeout(start, 300);
-    return () => { live = false; if (idle) cancelIdleCallback(id); else clearTimeout(id); made?.stop(); };
-  }, []);
 
   // Scroll is the only clock: it says which scene we are in and how far the program has run.
   useEffect(() => {
@@ -191,8 +171,6 @@ export function Journey() {
     </div>
   );
 }
-
-const Scene = ({ id, children }: { id: string; children: React.ReactNode }) => <section data-scene={id} className={`sc sc-${id}`}><div className="stick"><div className="still" />{children}</div></section>;
 
 function Tile({ n, i, room, held, done, off, onTap }: { n: number; i: number; room: Room | null; held: boolean; done: boolean; off: boolean; onTap: (i: number) => void }) {
   const ref = useRef<HTMLButtonElement>(null);

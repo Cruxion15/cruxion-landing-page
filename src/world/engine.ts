@@ -7,14 +7,14 @@ import { gsap } from "gsap";
 import A from "./anchors.json";
 import { Performer } from "./performer";
 import { SHOTS, type Shot } from "./shots";
-import { NUMS, clamp, ease, mix, onto, place, type P2, type Stop } from "./math";
+import { NUMS, clamp, ease, mix, onto, place, type P2, type Stop, pop } from "./math";
 
 export type XYZ = [number, number, number];
 /** Blender's axes to three's. */
 export const V = ([x, y, z]: number[] | XYZ) => new T.Vector3(x, z, -y);
 const GOLD = "#F5BE76", rad = Math.PI / 180;
 
-interface Pin { el: HTMLElement; at: T.Vector3[]; w: number; h: number; scenes: number[]; book?: number; lid?: boolean; on: boolean }
+interface Pin { el: HTMLElement; at: T.Vector3[]; w: number; h: number; scenes: number[]; book?: number; lid?: boolean; up?: T.Vector3[]; high: number; on: boolean }
 interface Tag { el: HTMLElement; at: () => T.Vector3; scenes: number[]; on: boolean }
 
 /* Every surface: baked light, printed detail or wood grain, and what a shiny thing would see from the middle of the desk.
@@ -66,7 +66,7 @@ export class Room {
   private hemi = new T.HemisphereLight("#9DB2FF", "#6B4A33", 1); private key = new T.DirectionalLight("#FFC67E", 1); private flow = 0; private glow!: T.Texture;
   private mouse = new T.Vector2(); private sway = new T.Vector2(); private dead = false; private ratio = 1; private slow = 0; private least = innerWidth < 900 ? 1 : 1.25; private frames = 0; private asleep = false; private tile = { up: 0 };
 
-  constructor(public canvas: HTMLCanvasElement, calm: boolean) {
+  constructor(public canvas: HTMLCanvasElement, calm: boolean, private shots: Shot[] = SHOTS) {
     this.calm = calm;
     this.gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.gl.toneMapping = T.AgXToneMapping; this.gl.toneMappingExposure = 1.12;
@@ -178,6 +178,8 @@ export class Room {
     this.tiles.forEach((t, i) => { if (pair.includes(i)) return; const to = V([-2.75 + (k % 2) * 0.08, -1.95, 0.15 + k * 0.3]), at = 0.5 + k * 0.09, d = this.calm ? 0.01 : 1; k++; this.colour(i, "#F4F6FF"); gsap.killTweensOf(t.position);
       gsap.timeline({ delay: at * d }).to(t.position, { x: to.x, z: to.z + 0.4, duration: 0.6 * d, ease: "power2.inOut" }, 0).to(t.position, { y: 1.9, duration: 0.3 * d, ease: "power2.out" }, 0).to(t.position, { y: to.y, duration: 0.3 * d, ease: "power2.in" }, 0.3 * d).to(t.rotation, { x: -Math.PI / 2, y: 0, z: (k - 2) * 0.09, duration: 0.6 * d, ease: "power1.inOut" }, 0); });
   }
+  /** Just the laptop: puzzle put away, lid open. */
+  clear() { this.lidTo(0); this.ringOn(false); this.tiles.forEach((t) => { t.visible = false; (t.userData.shadow as T.Mesh).visible = false; }); }
   unsolve() { this.lidTo(AJAR); this.tiles.forEach((t, i) => { gsap.killTweensOf([t.position, t.rotation]); const h = V(this.home(i)); gsap.to(t.position, { x: h.x, y: h.y, z: h.z, duration: 0.5 }); gsap.to(t.rotation, { x: 0, y: 0, z: 0, duration: 0.5 }); this.colour(i, "#F4F6FF"); }); this.ringOn(true); }
 
   private jumpers: { id: string; root: T.Group; line: T.Mesh; a: T.Vector3; b: T.Vector3; home: T.Vector3; plug: T.Object3D[]; c: T.CubicBezierCurve3 }[] = []; private beads!: T.InstancedMesh; private run = 0; private seat = { lift: 0, detour: 0, drop: 0 };
@@ -214,24 +216,30 @@ export class Room {
   private flowTarget = 0; flowTo(v: number) { this.flowTarget = v; }
   book(i: number) { this.want.fill(0); if (i >= 0) this.want[i] = 1; }
 
-  pin(el: HTMLElement, at: number[][], w: number, h: number, scenes: number[], book?: number, lid?: boolean) { const p: Pin = { el, at: at.map(V), w, h, scenes, book, lid, on: false }; this.pins.push(p); this.shown = -1; return () => { this.pins = this.pins.filter((q) => q !== p); }; }
+  pin(el: HTMLElement, at: number[][], w: number, h: number, scenes: number[], book?: number, lid?: boolean, up?: number[][]) { const p: Pin = { el, at: at.map(V), w, h, scenes, book, lid, up: up?.map(V), high: 0, on: false }; this.pins.push(p); this.shown = -1; return () => { this.pins = this.pins.filter((q) => q !== p); }; }
   tag(el: HTMLElement, at: () => T.Vector3, scenes: number[]) { const t: Tag = { el, at, scenes, on: false }; this.tags.push(t); return () => { this.tags = this.tags.filter((q) => q !== t); }; }
 
   private tint() { this.hemi.color.set("#EAF0FF"); this.hemi.groundColor.set("#E6DDDA"); this.hemi.intensity = 2; this.key.color.set("#FFF1DC"); this.key.intensity = 1.5; const rgb = (x: string, v: T.Vector3) => v.set(...([0, 1, 2].map((i) => parseInt(x.slice(1 + i * 2, 3 + i * 2), 16) / 255) as XYZ)); rgb("#A9BBF2", this.high.value); rgb("#6E7FC4", this.low.value); }
 
   resize = () => {
     this.W = this.canvas.clientWidth || innerWidth; this.H = this.canvas.clientHeight || innerHeight; this.gl.setPixelRatio(this.ratio); this.gl.setSize(this.W, this.H, false); this.cam.aspect = this.W / this.H;
-    const vh = innerHeight; this.stops = Array.from(document.querySelectorAll<HTMLElement>("[data-scene]")).map((s) => { const a = s.getBoundingClientRect().top + scrollY; return { a, b: Math.max(a + 1, a + s.offsetHeight - vh) }; }); this.shown = -1;
+    const vh = innerHeight; this.words = Array.from(document.querySelectorAll<HTMLElement>("[data-scene] .stick")).map((s) => { const x = s.querySelector(".tx")!; return (x.getBoundingClientRect().bottom - s.getBoundingClientRect().top) / this.H; }); this.stops = Array.from(document.querySelectorAll<HTMLElement>("[data-scene]")).map((s) => { const a = s.getBoundingClientRect().top + scrollY; return { a, b: Math.max(a + 1, a + s.offsetHeight - vh) }; }); this.shown = -1;
   };
   private move = (e: PointerEvent) => { if (e.pointerType === "mouse") this.mouse.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); };
 
+  private words: number[] = [];
+  /** How far down an upright screen the plain area reaches, in percent. */
+  private plain(s: Shot) { return Math.max(s.tall?.cut ?? 44, s.under ? this.words[this.shots.indexOf(s)] * 100 : 0); }
   private pose(s: Shot, t: number) {
     const tall = this.W < this.H, k = tall ? s.tall : undefined, to = V((k?.to ?? s.to) as XYZ), w = k?.w ?? s.w, h = k?.h ?? s.h, el = (k?.el ?? s.el) * rad, az = s.az * rad, fov = tall ? 32 : 28;
     if (k?.pan) to.x += k.pan * ease(t);
-    const fw = tall ? 0.96 : s.side === "c" ? 0.96 : 0.56, fh = tall ? 0.56 : s.side === "c" ? 0.66 : 0.82, tan = Math.tan((fov / 2) * rad);
+    let oy = tall ? (k?.oy ?? 0.17) : s.side === "c" ? (s.oy ?? 0.13) : (s.oy ?? 0.03);
+    const under = s.under ? Math.max(s.under[+tall], (this.words[this.shots.indexOf(s)] ?? 0) + (tall ? 0.05 : 0.04)) : 0; // the laptop's top edge stays below the words, however short the screen
+    const fw = tall ? 0.96 : s.side === "c" ? 0.96 : 0.56, fh = s.under && !tall && s.side === "c" ? 0.56 * (1 - under) / (1 - s.under[0]) : tall ? 0.56 : s.side === "c" ? 0.66 : 0.82, tan = Math.tan((fov / 2) * rad);
     const d = Math.max(h / (2 * tan * fh), w / (2 * tan * (this.W / this.H) * fw)) * (this.calm ? 1 : 1 - 0.035 * t);
     const dir = new T.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-    return { pos: to.clone().addScaledVector(dir, d), to, fov, ox: tall || s.side === "c" ? 0 : s.side === "r" ? 0.205 : -0.205, oy: tall ? (k?.oy ?? 0.17) : s.side === "c" ? 0.13 : (s.oy ?? 0.03) };
+    if (s.under && (tall || s.side === "c")) oy = under - 0.5 + (tall ? 0.42 * this.W / this.H : 0.482 * fh);
+    return { pos: to.clone().addScaledVector(dir, d), to, fov, ox: tall || s.side === "c" ? 0 : s.side === "r" ? 0.205 : -0.205, oy };
   }
 
   /** How far the camera has gone into the laptop screen, 0 to 1. */
@@ -241,11 +249,13 @@ export class Room {
     const k = this.calm ? (t > 0.4 ? 1 : 0) : ease(clamp((t - 0.22) / 0.4)), d = s.dive, to = V(d.to as XYZ), tan = Math.tan(14 * rad), far = Math.max(d.h / (2 * tan * d.fh), d.w / (2 * tan * (this.W / this.H) * d.fw)), e = d.el * rad;
     return { pos: a.pos.lerp(to.clone().add(new T.Vector3(0, Math.sin(e) * far, Math.cos(e) * far)), k), to: a.to.lerp(to, k), fov: 28, ox: mix(a.ox, 0, k), oy: mix(a.oy, d.oy, k), dive: k };
   }
+  /** Where the picture may start, as a share of the width: nearer the words than this, pinned things fade. */
+  free = 0.45;
   private veils = [0, 0]; private look = new T.Vector3(); private cut = 0;
   private tick = (time: number, ms: number) => {
     const dt = Math.min(0.05, ms / 1000), gone = scrollY > (this.stops.at(-1)?.b ?? 0) + innerHeight * 1.05; if (gone || document.hidden) return;
     this.y = this.calm || Math.abs(scrollY - this.y) > innerHeight * 6 ? scrollY : mix(this.y, scrollY, 1 - Math.exp(-dt * 9)); if (Math.abs(this.y - scrollY) < 0.3) this.y = scrollY;
-    const at = place(this.y, this.stops), i = at.i, s = SHOTS[i], n = SHOTS[i + 1], u = this.calm ? (at.u > 0.5 ? 1 : 0) : ease(at.u);
+    const at = place(this.y, this.stops), i = at.i, s = this.shots[i], n = this.shots[i + 1], u = this.calm ? (at.u > 0.5 ? 1 : 0) : ease(at.u);
     const a = this.spot(s, at.t), b = n && u > 0 ? this.spot(n, 0) : a, c = this.cam; this.dive = mix(a.dive, b.dive, u);
     c.position.lerpVectors(a.pos, b.pos, u); this.look.lerpVectors(a.to, b.to, u); c.fov = mix(a.fov, b.fov, u);
     const back = Math.sin(Math.PI * u) * Math.min(3.2, a.pos.distanceTo(b.pos) * 0.22); c.position.z += back; c.position.y += back * 0.2; // pull back while travelling, so the room is seen between stops
@@ -255,10 +265,10 @@ export class Room {
     // The page colour closes in on the side where the next words will land, before they arrive.
     const root = this.canvas.parentElement!.style, veil = (k: Shot["side"]) => Math.max(s.side === k ? 1 - ease(clamp((at.u - 0.4) / 0.4)) : 0, n?.side === k ? ease(clamp((at.u - 0.15) / 0.4)) : 0).toFixed(3);
     this.veils = [+veil("r") * (1 - this.dive), +veil("l")];
-    root.setProperty("--l", (+veil("r") * (1 - this.dive)).toFixed(3)); document.documentElement.style.setProperty("--dive", this.dive.toFixed(3)); root.setProperty("--r", veil("l")); root.setProperty("--t", veil("c")); if (this.W < this.H) { this.cut = mix(s.tall?.cut ?? 44, n?.tall?.cut ?? 44, ease(at.u)); root.setProperty("--cut", `${this.cut.toFixed(1)}%`); }
+    root.setProperty("--l", (+veil("r") * (1 - this.dive)).toFixed(3)); document.documentElement.style.setProperty("--dive", this.dive.toFixed(3)); root.setProperty("--r", veil("l")); root.setProperty("--t", veil("c")); if (this.W < this.H) { this.cut = mix(this.plain(s), n ? this.plain(n) : 44, ease(at.u)); root.setProperty("--cut", `${this.cut.toFixed(1)}%`); }
 
     // Crux heads for the next mark a little before the camera gets there.
-    const mark = u > 0.35 && n ? n : s; this.crux.goto(V(mark.crux), mark.face * rad, mark.act); this.crux.gaze(this.mouse); this.crux.update(dt);
+    const mark = u > 0.35 && n ? n : s; this.crux.goto(V((this.W < this.H && mark.tall?.crux) || mark.crux), mark.face * rad, mark.act); this.crux.gaze(this.mouse); this.crux.update(dt);
     this.key.position.set(this.crux.root.position.x + 4, 6, this.crux.root.position.z + 5); this.key.target = this.crux.root;
 
     // The light the reader started: through the cable, into the bench, along the wire, over to the window.
@@ -279,7 +289,7 @@ export class Room {
     this.smoke.forEach((p) => { p.age += dt; const k = clamp(p.age / 1.6), m = p.s.material; if (p.age < 0 || k >= 1) { m.opacity = 0; return; } p.s.position.copy(this.ledGlow.position).addScaledVector(p.v, k * 1.6); p.s.position.x += Math.sin(k * 5 + p.v.x * 20) * 0.1 * k; p.s.scale.setScalar(0.25 + k * 1.1); m.opacity = 0.55 * Math.sin(Math.PI * Math.sqrt(k)); });
     for (let k = 0; k < 12; k++) this.pull.value[k] = mix(this.pull.value[k], this.want[k], 1 - Math.exp(-dt * 12));
 
-    this.gl.render(this.scene, c); this.lay(i, at.u);
+    this.gl.render(this.scene, c); this.lay(i, at.u, dt);
     if (this.shown < 0) { this.shown = i; document.documentElement.dataset.room = "on"; }
     // A slow phone gets fewer pixels, never fewer frames.
     if (++this.frames > 40 && !this.still) { this.slow = mix(this.slow, ms, 0.06); if (this.slow > 27 && this.ratio > this.least) { this.ratio = Math.max(this.least, this.ratio * 0.85); this.slow = 16; this.frames = 0; this.gl.setPixelRatio(this.ratio); this.gl.setSize(this.W, this.H, false); } }
@@ -287,15 +297,16 @@ export class Room {
 
   private q = new T.Vector3();
   private flat(p: T.Vector3): [number, number, number] { this.q.copy(p).project(this.cam); return [(this.q.x * 0.5 + 0.5) * this.W, (-this.q.y * 0.5 + 0.5) * this.H, this.q.z]; }
-  private lay(i: number, u: number) {
+  private lay(i: number, u: number, dt: number) {
     const near = (s: number[]) => s.includes(i) || (u > 0.3 && s.includes(i + 1));
     for (const p of this.pins) {
-      let on = near(p.scenes), pts: [number, number, number][] = [];
-      if (on) { const out = p.book === undefined ? 0 : this.pull.value[p.book] * 0.55; pts = p.at.map((v) => this.flat(p.lid ? this.open(v) : out ? this.q.copy(v).setZ(v.z + out).clone() : v)); on = pts.every((x) => x[2] < 1) && pts.some((x) => x[0] > -200 && x[0] < this.W + 200 && x[1] > -200 && x[1] < this.H + 200) && (this.W > this.H || (pts[0][1] + pts[2][1]) / 2 > (this.H * (this.cut + 4)) / 100); }
+      if (p.up) { const v = +(p.el.dataset.up ?? 0); p.high = this.calm ? v : mix(p.high, v, 1 - Math.exp(-dt * 9)); } // data-up says how far a card is off the screen, 0 to 1
+      let on = near(p.scenes) && (!p.up || p.high > 0.01), pts: [number, number, number][] = [];
+      if (on) { const out = p.book === undefined ? 0 : this.pull.value[p.book] * 0.55; pts = p.at.map((q, k) => (p.up ? q.clone().lerp(p.up[k], pop(p.high)) : q)).map((v) => this.flat(p.lid ? this.open(v) : out ? this.q.copy(v).setZ(v.z + out).clone() : v)); on = pts.every((x) => x[2] < 1) && pts.some((x) => x[0] > -200 && x[0] < this.W + 200 && x[1] > -200 && x[1] < this.H + 200) && (this.W > this.H || !!p.up || (pts[0][1] + pts[2][1]) / 2 > (this.H * (this.cut + 4)) / 100); }
       if (on !== p.on) { p.on = on; p.el.style.visibility = on ? "visible" : "hidden"; }
       if (on && p.el.classList.contains("pg")) p.el.style.opacity = `${p.scenes.includes(i) ? 1 - clamp(u * 5) : clamp(u * 5 - 4)}`; // the next words arrive where the notebook was
       else if (on) { // nothing pinned shows through the plain side while the room moves
-        const xs = pts.map((x) => x[0] / this.W); p.el.style.opacity = this.W < this.H ? "1" : `${(1 - Math.max(this.veils[1] * clamp((Math.max(...xs) - 0.53) / 0.08), this.veils[0] * clamp((0.45 - Math.min(...xs)) / 0.08))).toFixed(2)}`;
+        const xs = pts.map((x) => x[0] / this.W); p.el.style.opacity = this.W < this.H ? "1" : `${(1 - Math.max(this.veils[1] * clamp((Math.max(...xs) - 0.98 + this.free) / 0.08), this.veils[0] * clamp((this.free - Math.min(...xs)) / 0.08))).toFixed(2)}`;
       }
       if (on) p.el.style.transform = `matrix3d(${onto(p.w, p.h, pts.map((x) => [x[0], x[1]] as P2)).map((v) => +v.toFixed(7)).join(",")})`;
     }

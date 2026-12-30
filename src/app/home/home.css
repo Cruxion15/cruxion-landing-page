@@ -128,6 +128,7 @@ html[data-room=on] .cx .day button:hover { background:#F5BE7633; }
 .cx .hd-b { text-decoration:none; display:flex; min-height:44px; align-items:center; } .cx .hd nav { display:flex; gap:24px; } .cx .hd nav a { text-decoration:none; font-size:17px; min-height:44px; display:flex; align-items:center; } .cx .hd nav a:hover { text-decoration:underline; text-underline-offset:4px; }
 .cx .hd-s { margin-left:auto; display:flex; gap:8px; align-items:center; } .cx .hd .btn { min-height:44px; font-size:16px; padding:0 16px; white-space:nowrap; }
 .cx .ic { width:44px; height:44px; display:grid; place-items:center; border-radius:12px; border:0; background:none; color:inherit; cursor:pointer; list-style:none; } .cx .ic:hover { background:#7F94EE33; } .cx .ic::-webkit-details-marker { display:none; }
+.cx .hd .way { display:none; }
 .cx .hd details { display:none; position:relative; } .cx .hd details div { position:absolute; right:0; top:52px; width:200px; padding:8px; border-radius:16px; background:var(--w); box-shadow:0 16px 40px -16px #0A0D2A; display:grid; } .cx .hd details a { padding:12px 16px; text-decoration:none; border-radius:8px; }
 
 .cx .ft { position:relative; z-index:3; background:var(--g); font-size:17px; } .cx .ft::before { content:""; position:absolute; left:0; right:0; bottom:100%; height:38vh; background:linear-gradient(0deg, var(--g), transparent); pointer-events:none; }
@@ -148,7 +149,7 @@ html:not([data-room=on]) .cx .ide { zoom:.5; } html:not([data-room=on]) .cx .pg 
   .cx .sc-run .now { min-height:3.1em; } /* the button must not jump when a line wraps */
   html[data-room=on] .cx .sc-hero .hint { display:none; }
   html[data-room=on] .cx .ide { border-radius:14px 14px 2px 2px; } .cx .mac > :not(i) { display:none; } .cx .mac i { border-radius:0 0 6px 6px; }
-  .cx .hd { padding:0 12px 0 24px; height:64px; gap:8px; } .cx .hd-s { gap:4px; } .cx .hd nav, .cx .hd .btn.in { display:none; } .cx .hd details { display:block; }
+  .cx .hd { padding:0 12px 0 24px; height:64px; gap:8px; } .cx .hd-s { gap:4px; } .cx .hd nav, .cx .hd .btn.in { display:none; } .cx .hd details { display:block; } .cx .hd .way { display:inline-flex; }
   .cx .course { grid-template-columns:104px 1fr; gap:12px; min-height:108px; } .cx .course img { width:104px; } .cx .course p { font-size:15px; }
   .cx .ft-in { grid-template-columns:1fr 1fr; padding:32px 24px 0; } .cx .ft-in > div { grid-column:1/-1; } .cx .ft a { padding:9px 0; } .cx .roll li:first-child { font-size:15px; white-space:nowrap; } .cx .ft-in nav:last-child { grid-column:1/-1; grid-template-columns:1fr 1fr; column-gap:32px; } .cx .ft-in nav:last-child h3 { grid-column:1/-1; } .cx .ft-pic img { aspect-ratio:20/19; }
   html:not([data-room=on]) .cx .ide { zoom:.5; } html:not([data-room=on]) .cx .pg { zoom:.42; } html:not([data-room=on]) .cx .day { zoom:.5; } html:not([data-room=on]) .cx .spines { zoom:.7; }

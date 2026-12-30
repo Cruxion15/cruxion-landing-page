@@ -2,6 +2,8 @@
 export type P2 = [number, number];
 export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const ease = (u: number) => u * u * (3 - 2 * u);
+/** Goes a little past the end and settles, like something popping out. */
+export const pop = (u: number) => 1 + 2.5 * (u - 1) ** 3 + 1.5 * (u - 1) ** 2;
 export const mix = (a: number, b: number, u: number) => a + (b - a) * u;
 
 /** CSS matrix3d that lays a w x h element onto four screen corners (top left, top right, bottom right, bottom left). */
