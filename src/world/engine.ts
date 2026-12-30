@@ -20,9 +20,9 @@ interface Tag { el: HTMLElement; at: () => T.Vector3; scenes: number[]; on: bool
 
 /* Every surface: baked light, printed detail or wood grain, and what a shiny thing would see from the middle of the desk.
    fin: x is roughness, y is 0 for plain, .5 for wood, 1 for metal. */
-const ROOM_V = `attribute vec4 tint; attribute float book; attribute vec2 art, fin; uniform float pull[12]; varying vec2 vU,vA,vF; varying vec4 vC; varying vec3 vP,vN;
+const ROOM_V = `attribute vec4 tint; attribute float book; attribute vec2 art, fin; uniform float pull[12]; centroid varying vec2 vU,vA; varying vec2 vF; varying vec4 vC; varying vec3 vP,vN;
 void main(){ vU=uv; vA=art; vF=fin; vC=tint; vec3 p=position; if(book>=0.){ int b=int(book+.5); p.z+=pull[b]*.55; p.y+=pull[b]*.05; } vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; vN=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*w; }`;
-const ROOM_F = `uniform sampler2D a,b,sheet,wood,seeA,seeB; uniform float day,far,shut; uniform vec3 high,low,lampP[2],lampC[2],emit,dye; varying vec2 vU,vA,vF; varying vec4 vC; varying vec3 vP,vN;
+const ROOM_F = `uniform sampler2D a,b,sheet,wood,seeA,seeB; uniform float day,far,shut; uniform vec3 high,low,lampP[2],lampC[2],emit,dye; centroid varying vec2 vU,vA; varying vec2 vF; varying vec4 vC; varying vec3 vP,vN;
 vec3 look(vec3 d,float r){ vec2 q=vec2(.5+atan(d.x,-d.z)*.1591549,.5+asin(clamp(d.y,-1.,1.))*.3183099); vec3 e=mix(textureLod(seeA,q,r*6.).rgb,textureLod(seeB,q,r*6.).rgb,day); return e*e*8.; }
 void main(){
 #ifdef LOOSE
@@ -36,6 +36,7 @@ void main(){
  if(vF.y>.25&&vF.y<.75){ float k=floor((vP.z+20.)/1.52); vec3 g=pow(texture2D(wood,vec2(vP.x*.17+k*.37,(vP.z-vP.y)*.38+k*.21)).rgb,vec3(2.2)); base=g*(.45+.55*base/vec3(.474,.236,.1))*1.12; r+=.22-g.g*.7; }
  vec3 N=normalize(vN), E=normalize(cameraPosition-vP); if(dot(N,E)<0.) N=-N; float nv=max(dot(N,E),0.);
  for(int i=0;i<2;i++){ vec3 d=lampP[i]-vP; float q=dot(d,d); irr+=lampC[i]*max(0.,dot(N,normalize(d))*.75+.25)/(.12+q); }
+ if(vF.x>.97) irr*=mix(1.06,1.5,day); // paper
  float lum=dot(irr,vec3(.3,.59,.11)); if(shut>0.&&abs(vP.x-2.7)<1.8&&abs(vP.z+.72)<1.24&&vP.y>.125&&vP.y<.2) irr*=1.-.5*shut;
  vec3 F0=mix(vec3(.04),base,metal), F=F0+(max(vec3(1.-r),F0)-F0)*pow(1.-nv,5.);
  vec3 c=base*irr*mix(1.,.38,metal)+look(reflect(-E,N),r)*F*mix(1.-r*.75,1.,metal)*smoothstep(-.12,.5,lum)+vC.rgb*vC.rgb*vC.a*mix(4.,1.5,day)+emit*(.35+.65*base);
@@ -123,10 +124,10 @@ export class Room {
   private wires() {
     const curve = (p: number[][]) => new T.CatmullRomCurve3(p.map(V), false, "centripetal"), make = (c: T.CatmullRomCurve3, r: number, n: number) => {
       const m = new T.ShaderMaterial({ uniforms: { head: { value: 0 }, base: { value: new T.Color("#262B48") } }, vertexShader: `varying float u; varying vec3 n; void main(){u=uv.x;n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-        fragmentShader: `uniform float head; uniform vec3 base; varying float u; varying vec3 n; void main(){ float on=step(u,head)*step(.0001,head); float s=.55+.45*max(0.,normalize(n).y); vec3 c=mix(base*s,vec3(.92,.53,.18),on*.85); gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}` });
-      const q = new T.Mesh(new T.TubeGeometry(c, n, r, 6), m); this.scene.add(q); return q;
+        fragmentShader: `uniform float head; uniform vec3 base; varying float u; varying vec3 n; void main(){ float on=step(u,head)*step(.0001,head); float s=.62+.38*normalize(n).y; vec3 c=mix(base,vec3(.95,.55,.19),on*.9)*s*s*1.25; gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}` });
+      const q = new T.Mesh(new T.TubeGeometry(c, n, r, 10), m); this.scene.add(q); return q;
     };
-    const a = curve(A.cable), b = curve(A.wire); this.paths = [a, b]; this.cable = make(a, 0.05, 60); this.wire = make(b, 0.024, 220);
+    const a = curve(A.cable), b = curve(A.wire); this.paths = [a, b]; this.cable = make(a, 0.045, 140); this.wire = make(b, 0.024, 220);
     const N = 46, g = new T.IcosahedronGeometry(0.085, 0), m = new T.MeshBasicMaterial({ color: "#ffffff" }); this.bulbs = new T.InstancedMesh(g, m, N); const d = new T.Object3D(), pts = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) { b.getPointAt(0.29 + (i / (N - 1)) * 0.7, d.position); d.position.y -= 0.12; d.position.z += 0.04; d.scale.set(1, 1.35, 1); d.updateMatrix(); this.bulbs.setMatrixAt(i, d.matrix); d.position.toArray(pts, i * 3); this.bulbs.setColorAt(i, new T.Color("#5A668F")); }
     const hg = new T.BufferGeometry(); hg.setAttribute("position", new T.BufferAttribute(pts, 3)); hg.setDrawRange(0, 0);
@@ -211,7 +212,7 @@ export class Room {
   tag(el: HTMLElement, at: () => T.Vector3, scenes: number[]) { const t: Tag = { el, at, scenes, on: false }; this.tags.push(t); return () => { this.tags = this.tags.filter((q) => q !== t); }; }
 
   setMood(m: Mood) { if (m === this.mood) return; this.mood = m; void this.light(m).then(() => { if (this.dead || this.mood !== m) return; for (const k in this.mats) { const u = this.mats[k].uniforms, n = this.tex[k + "night"], d = this.tex[k + "day"]; u.a.value = n ?? d; u.b.value = d ?? n; } this.see.a.value = this.tex.envnight ?? this.tex.envday; this.see.b.value = this.tex.envday ?? this.tex.envnight; gsap.to(this.day, { v: m === "day" ? 1 : 0, duration: this.calm ? 0 : 1.1, ease: "power1.inOut", onUpdate: () => this.tint() }); }); }
-  private tint() { const d = this.day.v; this.dayU.value = d; this.hemi.color.set("#8EA2FF").lerp(new T.Color("#EAF0FF"), d); this.hemi.groundColor.set("#7A4E30").lerp(new T.Color("#D9A878"), d); this.hemi.intensity = mix(1.55, 2.0, d); this.key.color.set("#FFC98C").lerp(new T.Color("#FFF1DC"), d); this.key.intensity = mix(2.0, 1.5, d); const rgb = (n: string, m: string, v: T.Vector3) => { const h = (x: string, i: number) => parseInt(x.slice(1 + i * 2, 3 + i * 2), 16) / 255; v.set(...([0, 1, 2].map((i) => mix(h(n, i), h(m, i), d)) as XYZ)); }; rgb("#1C3C9C", "#A9BBF2", this.high.value); rgb("#0E1433", "#6E7FC4", this.low.value); }
+  private tint() { const d = this.day.v; this.dayU.value = d; this.hemi.color.set("#8EA2FF").lerp(new T.Color("#EAF0FF"), d); this.hemi.groundColor.set("#7A4E30").lerp(new T.Color("#E6DDDA"), d); this.hemi.intensity = mix(1.55, 2.0, d); this.key.color.set("#FFC98C").lerp(new T.Color("#FFF1DC"), d); this.key.intensity = mix(2.0, 1.5, d); const rgb = (n: string, m: string, v: T.Vector3) => { const h = (x: string, i: number) => parseInt(x.slice(1 + i * 2, 3 + i * 2), 16) / 255; v.set(...([0, 1, 2].map((i) => mix(h(n, i), h(m, i), d)) as XYZ)); }; rgb("#1C3C9C", "#A9BBF2", this.high.value); rgb("#0E1433", "#6E7FC4", this.low.value); }
 
   resize = () => {
     this.W = this.canvas.clientWidth || innerWidth; this.H = this.canvas.clientHeight || innerHeight; this.gl.setPixelRatio(this.ratio); this.gl.setSize(this.W, this.H, false); this.cam.aspect = this.W / this.H;

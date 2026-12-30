@@ -127,8 +127,8 @@ export function Journey() {
           <p className="now">{miss ? `This page is yours. You tried ${miss[0]} and ${miss[1]}.` : "You made no slip, so here is a common one."}</p>
         </div>
         <div className="pic book">
-          <Pin room={room} at={A.pageL} w={360} h={580} scenes={[SLIP]} className="pg"><h3>What happened</h3><p className="big">{slip[0]} + {slip[1]} = {slip[0] + slip[1]}</p><p>The target was {TARGET}.</p><h3>Why</h3><p>You added first and checked after.</p></Pin>
-          <Pin room={room} at={A.page} w={360} h={580} scenes={[SLIP]} className="pg"><h3>Try this</h3><p>Hold one number. Ask what it still needs.</p><p className="big">{TARGET} − {slip[0]} = <mark>{TARGET - slip[0]}</mark></p><ul><li>Today: practising</li><li>In three days: asked again</li><li>Then: settled</li></ul></Pin>
+          <Pin room={room} at={A.pageL} w={408} h={680} scenes={[SLIP]} className="pg"><h3>What happened</h3><p className="big">{slip[0]} + {slip[1]} = {slip[0] + slip[1]}</p><p>The target was {TARGET}.</p><h3>Why</h3><p>You added first and checked after.</p></Pin>
+          <Pin room={room} at={A.page} w={408} h={680} scenes={[SLIP]} className="pg"><h3>Try this</h3><p>Hold one number. Ask what it still needs.</p><p className="big">{TARGET} − {slip[0]} = <mark>{TARGET - slip[0]}</mark></p><ul><li>Today: practising</li><li>In three days: asked again</li><li>Then: settled</li></ul></Pin>
         </div>
       </Scene>
 

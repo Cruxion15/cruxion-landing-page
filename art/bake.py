@@ -5,10 +5,10 @@ import sys, os, json, math; HERE = os.path.dirname(os.path.abspath(__file__)); s
 from kit import *; import room, gear, addon_utils
 OUT = HERE + '/out/'; os.makedirs(OUT, exist_ok=True); mode = sys.argv[sys.argv.index('--') + 1]
 BIG = ('plank', 'apron', 'wall', 'wf', 'wz', 'sill', 'curtain', 'board', 'shelf', 'rail'); FAR = ('ground', 'campus', 'clock', 'face', 'tr', 'tt', 'hill', 'sky', 'moon', 'cl')
-SIZE = {'big': 2048, 'props': 2048, 'gear': 2048, 'lid': 256, 'far': 1024}; MOVE = ('r1', 'led1')
-FLAT = ('wall', 'curtain', 'campus', 'clock', 'face', 'tr', 'tt', 'hill', 'cl', 'moon', 'ball', 'page', 'day', 'sticky')  # these keep their facets
+SIZE = {'big': 2048, 'props': 2048, 'gear': 2048, 'lid': 256, 'far': 2048}; MOVE = ('r1', 'led1')
+FLAT = ('wall', 'campus', 'clock', 'face', 'tr', 'tt', 'hill', 'ball', 'day', 'sticky')  # these keep their facets
 FIN = {'plank': (.5, .5), 'apron': (.55, .5), 'shelf': (.5, .5), 'board': (.9, 0), 'lap_base': (.34, 1), 'lap_key': (.5, 0), 'lap_well': (.6, 0), 'lap_padedge': (.6, 0), 'lap_pad': (.3, 1), 'lap_h': (.6, 0), 'lap_f': (.7, 0), 'lap_port': (.6, 0), 'lid_shell': (.34, 1), 'lid_glass': (.06, 0), 'lid_cam': (.1, 0),
-       'dav': (.2, 1), 'tumbler': (.16, 1), 'brew': (.12, 0), 'arm': (.35, 0), 'lampb': (.32, 0), 'joint': (.25, 1), 'shade': (.3, 0), 'ring': (.25, 1), 'cup': (.18, 0), 'pen': (.35, 0), 'ear': (.35, 0), 'pad': (.8, 0), 'band': (.45, 0), 'phones': (.08, 0), 'phone': (.3, 1), 'pot': (.6, 0), 'leaf': (.4, 0), 'bk': (.55, 0), 'wf': (.4, 0), 'wz': (.4, 0), 'sill': (.35, 0), 'kit_mat': (.62, 0), 'br': (.4, 1), 'pin': (.25, 0), 'pencil': (.4, 0)}
+       'dav': (.2, 1), 'tumbler': (.16, 1), 'brew': (.12, 0), 'arm': (.35, 0), 'lampb': (.32, 0), 'joint': (.25, 1), 'shade': (.3, 0), 'ring': (.25, 1), 'cup': (.18, 0), 'pen': (.35, 0), 'ear': (.35, 0), 'pad': (.8, 0), 'band': (.45, 0), 'phones': (.08, 0), 'phone': (.3, 1), 'pot': (.6, 0), 'leaf': (.4, 0), 'bk': (.55, 0), 'wf': (.4, 0), 'wz': (.4, 0), 'sill': (.35, 0), 'kit_mat': (.62, 0), 'br': (.4, 0), 'pin': (.25, 0), 'xxp': (.4, 0), 'page': (.99, 0), 'day': (.99, 0), 'sticky': (.99, 0), 'cover': (.45, 0), 'hole': (.8, 0), 'plug': (.4, 0)}  # .99 marks paper, which the site shows a little brighter
 def finish(n, o):
     f = o.get('fin'); return tuple(f) if f else next((FIN[k] for k in sorted(FIN, key=len, reverse=True) if n.startswith(k)), (.85, 0))
 def group(n):
@@ -39,7 +39,7 @@ if mode == 'geo':
                 if not had: l[art].uv = (.99, .01)
                 printed = abs(l[art].uv.x - .99) > .001 or abs(l[art].uv.y - .01) > .001; l[fin].uv = (rough, 1 - kind)
                 l[lay] = (*([1, 1, 1] if printed else [x ** (1 / 4.4) for x in c[:3]]), min(1, e / 4))
-        dead = [f for f in bm.faces if (f.normal.y > .85 and not n.startswith(('lap_lid', 'sky', 'day', 'c', 'lap_', 'lid_', 'move_'))) or (f.normal.z < -.85 and not n.startswith(('shelf', 'shade', 'br', 'bulb', 'bf', 'wz', 'sky', 'lid_', 'move_')))]
+        dead = [f for f in bm.faces if (f.normal.y > .85 and not n.startswith(('lap_lid', 'sky', 'day', 'c', 'lap_', 'lid_', 'move_', 'shade', 'bulb', 'xxp'))) or (f.normal.z < -.85 and not n.startswith(('campus', 'block', 'xxp', 'shelf', 'shade', 'br', 'bulb', 'bf', 'wz', 'sky', 'lid_', 'move_')))]
         bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(me); bm.free()
     for g, obs in parts.items():
         bpy.ops.object.select_all(action='DESELECT')
@@ -51,7 +51,7 @@ if mode == 'geo':
         l = o.data.uv_layers.new(name='UVMap'); o.data.uv_layers.active = l; l.active_render = True; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
         bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=.0012, area_weight=0, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin=.0015, shape_method='CONVEX'); bpy.ops.object.mode_set(mode='OBJECT')
         print('GROUP', g, len(o.data.vertices), len(o.data.polygons))
-    nx, ny = 6.6, -1.0; pages = lambda s: [[nx + s * (.2 if s > 0 else 2.0), ny + 1.45, .23], [nx + s * (2.0 if s > 0 else .2), ny + 1.45, .23], [nx + s * (2.0 if s > 0 else .2), ny - 1.45, .23], [nx + s * (.2 if s > 0 else 2.0), ny - 1.45, .23]]
+    nx, ny = room.BOOK; pages = lambda s: [[nx + X, ny + Y, room.LEAF + .002] for X, Y in ((s * 1.2 - .9, 1.5), (s * 1.2 + .9, 1.5), (s * 1.2 + .9, -1.5), (s * 1.2 - .9, -1.5))]
     A = {'screen': gear.screen(), 'hinge': gear.HINGE, 'page': pages(1), 'pageL': pages(-1), 'books': [], 'days': [], 'lamp': list(lampc), 'cable': room.CABLE, 'wire': room.WIRE,
          'spots': spots, 'wires': [{'id': w['id'], 'c': w['color'], 'a': gear.at(w['a']), 'b': gear.at(w['b'])} for w in gear.D['wires']], 'a12': gear.at(gear.D['a12']), 'hues': room.HUES}
     r = random.Random(2); x = 5.95
@@ -86,14 +86,16 @@ else:
         s.cycles.samples = 256; s.cycles.use_denoising = True; s.render.resolution_x, s.render.resolution_y = 512, 256; s.render.image_settings.file_format = 'OPEN_EXR'; s.render.filepath = OUT + f'env-{mode}.exr'; bpy.ops.render.render(write_still=True)
         i = bpy.data.images.load(OUT + f'env-{mode}.exr'); a = np.empty(512 * 256 * 4, np.float32); i.pixels.foreach_get(a); a = a.reshape(-1, 4); a[:, :3] = np.sqrt(np.clip(a[:, :3] / 8, 0, 1)); a[:, 3] = 1
         q = bpy.data.images.new('e', 512, 256); q.colorspace_settings.name = 'Non-Color'; q.pixels.foreach_set(a.ravel()); q.filepath_raw = OUT + f'env-{mode}.png'; q.file_format = 'PNG'; q.save(); print('ENV', mode); sys.exit()
+    base = s.cycles.samples
     for g, size in SIZE.items():
+        s.cycles.samples = base * {'far': 4, 'props': 12}.get(g, 1)
         o = bpy.data.objects[g]; img = bpy.data.images.new(g, size, size, float_buffer=True)
         for m in o.data.materials:
             t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = img; m.node_tree.nodes.active = t
         bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
         s.render.image_settings.file_format = 'PNG'
-        if g == 'far': bpy.ops.object.bake(type='COMBINED', margin=6, use_clear=True); img.save_render(OUT + f'{g}-{mode}.png', scene=s)
+        if g == 'far': bpy.ops.object.bake(type='COMBINED', margin=6, margin_type='EXTEND', use_clear=True); img.save_render(OUT + f'{g}-{mode}.png', scene=s)
         else:  # light only, stored as sqrt(light / 4) so eight bits are enough
-            import numpy as np; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=6, use_clear=True); a = np.empty(size * size * 4, np.float32); img.pixels.foreach_get(a); a = a.reshape(-1, 4); print('MAX', g, np.percentile(a[:, :3], 99.5)); a[:, :3] = np.sqrt(np.clip(a[:, :3] / 4, 0, 1)); a[:, 3] = 1
+            import numpy as np; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=6, margin_type='EXTEND', use_clear=True); a = np.empty(size * size * 4, np.float32); img.pixels.foreach_get(a); a = a.reshape(-1, 4); print('MAX', g, np.percentile(a[:, :3], 99.5)); a[:, :3] = np.sqrt(np.clip(a[:, :3] / 4, 0, 1)); a[:, 3] = 1
             q = bpy.data.images.new(g + 'q', size, size, float_buffer=False); q.colorspace_settings.name = 'Non-Color'; q.pixels.foreach_set(a.ravel()); q.filepath_raw = OUT + f'{g}-{mode}.png'; q.file_format = 'PNG'; q.save()
         print('BAKED', g, mode, flush=True)

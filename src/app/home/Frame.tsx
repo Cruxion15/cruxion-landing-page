@@ -19,8 +19,9 @@ export function Frame({ fonts, children }: { fonts: string; children: React.Reac
         <nav aria-label="Main">{NAV.map(([t, h]) => <a key={h} href={h}>{t}</a>)}</nav>
         <div className="hd-s">
           <button type="button" className="ic" aria-label="Switch between day and night" onClick={flip}><Contrast /></button>
-          <a className="btn line" href={SIGN_IN}>Sign in</a>
-          <details><summary className="ic" aria-label="Menu"><Menu /></summary><div>{NAV.map(([t, h]) => <a key={h} href={h}>{t}</a>)}</div></details>
+          <a className="btn line in" href={SIGN_IN}>Sign in</a>
+          <a className="btn" href={START}>Start free</a>
+          <details><summary className="ic" aria-label="Menu"><Menu /></summary><div>{NAV.map(([t, h]) => <a key={h} href={h}>{t}</a>)}<a href={SIGN_IN}>Sign in</a></div></details>
         </div>
       </header>
       {children}

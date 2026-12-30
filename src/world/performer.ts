@@ -34,7 +34,7 @@ export class Performer {
     this.face = face; this.pose = act; if (!this.placed) { this.placed = true; this.root.position.copy(p); this.target.copy(p); if (!this.calm) this.mood = { act: "wave", until: 2.1 }; return; }
     if (this.target.distanceToSquared(p) < 1e-4) return; this.target.copy(p); const at = this.root.position;
     if (this.calm) { at.copy(p); return; }
-    if (Math.abs(p.y - at.y) > 0.3 || Math.abs(p.x - at.x) > 7 || this.leap) { // up, down, or over the electronics
+    if (Math.abs(p.y - at.y) > 0.3 || Math.abs(p.x - at.x) > 5 || this.leap) { // up, down, or over the electronics
       const d = at.distanceTo(p); this.leap = { from: at.clone(), to: p.clone(), t: 0, d: clamp(0.45 + d * 0.055, 0.5, 1.15), h: Math.max(p.y, at.y) + 1.3 }; this.vs += 3; }
   }
   react(k: "yes" | "no") { this.mood = { act: k === "yes" ? "cheer" : "look_sad", until: this.clock + (k === "yes" ? 1.7 : 1.3) }; if (k === "yes") this.vs -= 5; }

@@ -7,9 +7,10 @@ import gear
 WALL = ['#AFBDF6', '#A5B4F2', '#B9C5F9', '#9DADEE', '#AAB8F4']; WOOD = ['#B78559', '#AE7C51', '#BF8E62', '#A87649']
 HUES = [('Python from zero', '#2A6147'), ('C from zero', '#0D6460'), ('DSA from zero', '#3146B4'), ('SQL from zero', '#7A3170'), ('DSA for interviews', '#5A4392'), ('System Design', '#235478'), ('AI Engineering', '#3A3B7A'),
         ('Arduino from zero', '#93500F'), ('Basic Electrical', '#8E303D'), ('Aptitude', '#47632A'), ('Interview questions', '#8A3F5C')]
-CABLE = [(4.6, 1.05, .085), (5.1, 1.35, .07), (6.6, 2.35, .06), (9.2, 2.45, .06), (12.2, 2.15, .06), (14.0, 1.5, .06), (14.15, .3, .07), (13.6, -.1, .16), (12.93, -.118, .285)]
+CABLE = [(4.78, 1.05, .085), (4.98, 1.32, .07), (5.6, 1.62, .06), (6.7, 2.2, .06), (9.2, 2.45, .06), (12.2, 2.15, .06), (14.0, 1.5, .06), (14.15, .3, .07), (13.6, -.1, .16), (12.93, -.118, .285)]
+BOOK = (6.95, -1.0); LEAF = .19  # the notebook: middle of its spine, height of its open pages
 NIGHT = 1
-WIRE = [(12.86, -2.06, .3), (13.9, -2.25, .1), (15.2, -.9, .06), (15.1, 1.7, .06), (14.3, 3.1, .5), (13.35, 3.2, 3), (13.2, 3.15, 7.75), (10.4, 3.1, 7.65), (7.6, 3.1, 7.95), (5.0, 3.1, 7.6), (2.4, 3.1, 8.0), (-.4, 3.1, 7.7), (-3.4, 3.1, 8.1), (-6.6, 3.1, 8.75), (-9.6, 3.05, 7.9), (-10.4, 2.8, 6.9)]
+WIRE = [(12.86, -2.06, .46), (13.02, -2.12, .74), (13.95, -2.3, .3), (15.2, -.9, .06), (15.1, 1.7, .06), (14.3, 3.1, .5), (13.35, 3.2, 3), (13.2, 3.15, 7.75), (10.4, 3.1, 7.65), (7.6, 3.1, 7.95), (5.0, 3.1, 7.6), (2.4, 3.1, 8.0), (-.4, 3.1, 7.7), (-3.4, 3.1, 8.1), (-6.6, 3.1, 8.75), (-9.6, 3.05, 7.9), (-10.4, 2.8, 6.9)]
 WIN = (-16.6, 1.2, -10.8, 6.4)  # x0, z0, x1, z1
 
 def desk():
@@ -31,11 +32,11 @@ def window():
     for x in (x0, cx, x1): box(f'wf{x}', (.2, .42, h), (x, 3.45, z0), F, bevel=.03)
     for z in (z0 - .1, z0 + h * .62, z1 - .1): box(f'wz{z}', (w + .2, .36, .2), (cx, 3.45, z), F, bevel=.03)
     box('sill', (w + 1, 1.5, .2), (cx, 2.9, z0 - .25), F, bevel=.04)
-    for s, x in ((-1, x0 - .5), (1, x1 + .5)):  # curtains, folded
-        v, f = [], []; n = 9
+    for s, x in ((-1, x0 - .5), (1, x1 + .5)):  # curtains in soft folds, ending just above the sill
+        v, n = [], 54
         for i in range(n + 1):
-            for z in (0, h + .5): v.append((x - .7 + 1.4 * i / n, 2.95 + (.16 if i % 2 else -.16), z0 - .5 + z))
-        f = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)]; mesh(f'curtain{s}', v, f, ['#3D4FB5', '#4658C2'])
+            for z in (z0 - .02, z1 + .2): v.append((x - .7 + 1.4 * i / n, 2.95 + .15 * math.sin(i / n * math.pi * 9), z))
+        mesh(f'curtain{s}', v, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)], '#4152BA')
     tube('rail', [(x0 - 1.6, 2.95, z1 + .15), (cx, 2.95, z1 + .15), (x1 + 1.6, 2.95, z1 + .15)], .06, '#262B48')
     pot(x0 + 1.0, 2.75, z0 - .05, 1.0, 3)
 
@@ -61,7 +62,8 @@ def outside():
             for b in range(int(h // 1.5)):
                 lit = r.random() < .55; box(f'{n}w{a}{b}', (.62, .08, .8), (x - w / 2 + .9 + a * 1.25, y - d / 2 - .02, -5.2 + b * 1.45), '#FFD48A' if lit else '#33408F', bevel=0, emit=NIGHT * 1.6 if lit else 0)
     block('campus', -13.5, 22, 13, 5, 9.5, '#8E9DE8'); block('campusR', -3.5, 24, 7, 5, 7, '#7F8FDF'); block('campusL', -25, 24, 9, 5, 6.5, '#7F8FDF')
-    lathe('clock', [(1.5, 0), (1.5, 3.4), (1.9, 3.5), (0.05, 5.6)], (-16.5, 21, 3.2), '#A9B6F3', 4, turn=.5); lathe('face', [(.75, 0), (.75, .1)], (-16.5, 19.9, 5), '#FFF3DA', 12, (90, 0, 0))
+    lathe('clock', [(1.5, 0), (1.5, 3.4), (1.9, 3.5), (0.05, 5.6)], (-18.3, 21, 3.2), '#A9B6F3', 4, turn=.5); lathe('face', [(.75, 0), (.75, .1)], (-18.3, 19.9, 5), '#FFF3DA', 40, (90, 0, 0))
+    for n, L, w, a in (('h', .4, .11, 62), ('m', .6, .07, -30)): box('faceh' + n, (w, .04, L), (-18.3, 19.74, 5), '#33408F', (0, a, 0), 0)
     for i in range(12):
         x, y = -30 + i * 3.3 + r.random(), 14 + r.random() * 4; s = 1 + r.random() * .7
         lathe(f'tr{i}', [(.16, 0), (.12, 1.4)], (x, y, -6), '#6A4A33', 5); lathe(f'tt{i}', [(.3 * s, 0), (1.1 * s, .7 * s), (.8 * s, 1.9 * s), (.05, 2.7 * s)], (x, y, -4.8), ['#3E8A62', '#4C9B70', '#2F7552'], 6)
@@ -69,10 +71,9 @@ def outside():
 
 def sky():
     box('skyplane', (260, .1, 90), (-12, 95, -14), '#8CA0F0' if not NIGHT else '#27306F', bevel=0, emit=.9 if not NIGHT else .5)
-    lathe('moon', [(.1, 0), (1.9, .3), (2.5, 1.2)], (-20.5, 60, 13), ['#FFF3DA', '#F4E3C1', '#EBD7AE'], 9, (90, 0, 0), emit=1.1)
-    r = random.Random(5)
-    for i in range(6):
-        for k in range(3): lathe(f'cl{i}{k}', [(.3, 0), (1.6 - k * .3, .5), (1.2 - k * .2, 1.3), (.2, 1.8)], (-44 + i * 11 + k * 1.7 + r.random() * 2, 56, 8 + r.random() * 9), ['#DCE3FF', '#E9EEFF', '#CFD8FF'] if not NIGHT else ['#3F4B9C', '#4754A8', '#384390'], 7)
+    lathe('moon', [(.05, 0), (1.5, 0), (1.55, .1)], (-9.5, 60, 13.5), '#FFF6E0', 40, (90, 0, 0), emit=1.1)
+    for i, (x, z, k) in enumerate(((-33, 15, 1.1), (-21, 11.6, .8), (-14, 17, 1), (-3, 10.5, .9), (8, 15, 1.2), (20, 11, 1))):  # flat-bottomed clouds
+        for j, (dx, r) in enumerate(((-2.3, .8), (-.9, 1.5), (.9, 1.15), (2.2, .7))): lathe(f'cl{i}{j}', [(r * k * math.cos(t * math.pi / 16), r * k * math.sin(t * math.pi / 16)) for t in range(8)], (x + dx * k, 56 + j * .3, z), '#DCE3FF' if not NIGHT else '#3F4B9C', 28)
 
 def books_flat():
     z = 0
@@ -86,38 +87,42 @@ def book(n, w, d, h, c, loc, a=0):
         ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a)); box(n + part, size, (loc[0] + off[0] * ca - off[1] * sa, loc[1] + off[0] * sa + off[1] * ca, loc[2] + off[2]), col, (0, 0, a), .01)
 
 def coffee(x, y):
-    """A steel tumbler in its davara: filter coffee, as it should be."""
-    S = '#D3D8E6'
-    lathe('davara', [(.42, 0), (.5, .1), (.62, .42), (.66, .44), (.6, .42), (.46, .1)], (x, y, 0), S, 14, cap=False); lathe('davfloor', [(.47, 0), (.47, .06)], (x, y, .03), '#A9B3D2', 14)
+    """A brass tumbler in its davara: filter coffee, as it should be."""
+    S = '#D6A05A'
+    lathe('davara', [(.42, 0), (.5, .1), (.62, .42), (.66, .44), (.6, .42), (.46, .1)], (x, y, 0), S, 14, cap=False); lathe('davfloor', [(.47, 0), (.47, .06)], (x, y, .03), '#B98445', 14)
     lathe('tumbler', [(.3, 0), (.36, .85), (.42, .88), (.42, .9), (.35, .87), (.33, .72)], (x, y, .1), S, 14, cap=False); lathe('brew', [(.335, 0), (.335, .02)], (x, y, .8), '#9A6236', 14)
 
 def cup(x, y):
     lathe('cup', [(.36, 0), (.42, 1.0), (.38, 1.0), (.33, .1)], (x, y, 0), '#3D4FB5', 6, cap=False); lathe('cupf', [(.35, 0), (.35, .05)], (x, y, .02), '#262B48', 6)
-    for i, (c, a, b) in enumerate((('#F5BE76', 9, 4), ('#D94F4F', -8, 7), ('#F3F5FF', 3, -10), ('#4C9B70', -12, -6))): lathe(f'pen{i}', [(.045, 0), (.045, 1.5), (.01, 1.68)], (x + .1 * math.sin(i * 1.7), y + .1 * math.cos(i * 1.7), .08), c, 6, (a, b, 0))
+    for i, (c, L) in enumerate((('#F5BE76', 1.75), ('#D94F4F', 1.6), ('#3D6FD0', 1.85), ('#4C9B70', 1.68))):  # each leans on its own side of the rim
+        a = i * math.pi / 2 + .5; pencil(f'cup{i}', (x + .14 * math.cos(a), y + .14 * math.sin(a), .08), c, L, .055, (-7 * math.sin(a), 7 * math.cos(a), 0))
 
 def lamp(x, y):
     G = '#F0B65C'; N = '#262B48'; lathe('lampb', [(.75, 0), (.75, .1), (.3, .2)], (x, y, 0), N, 10); a, b, c = (x, y, .2), (x + .95, y + .35, 2.5), (x - .55, y - .3, 4.35)
     tube('arm1', [a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), b], .06, N); tube('arm2', [b, ((b[0] + c[0]) / 2, (b[1] + c[1]) / 2, (b[2] + c[2]) / 2), c], .06, N)
-    lathe('joint', [(.13, -.1), (.13, .1)], b, G, 8, (90, 0, 0)); o = lathe('shade', [(.72, -.62), (.3, .1), (.17, .36)], c, G, 9, (0, 26, 0), cap=False)
+    lathe('joint', [(.13, -.1), (.13, .1)], b, G, 8, (90, 0, 0)); o = lathe('shade', [(.15, .32), (.28, .07), (.69, -.62), (.72, -.62), (.3, .1), (.17, .36)], c, G, 9, (0, 26, 0))
     lathe('bulb', [(.06, .2), (.2, .02), (.22, -.12), (.1, -.28)], c, '#FFF1CF', 8, (0, 26, 0), emit=3)
     return c
 
 def notebook(x, y):
-    """Open notebook; the right page is where the site writes."""
-    a = 0
+    """Open wire-bound notebook: two boards, two blocks of real sheets, twin loops through punched holes."""
     for s in (-1, 1):
-        v = []; n = 7  # pages curve up from the spine
-        for i in range(n + 1):
-            u = i / n; h = .06 + .13 * math.sin(math.pi * min(1, u * 1.15)) * (1 - u * .55)
-            for yy in (-1.55, 1.55): v.append((s * u * 2.1, yy, h))
-        f = [((2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) if s > 0 else (2 * i + 1, 2 * i + 3, 2 * i + 2, 2 * i)) for i in range(n)]; mesh(f'page{s}', v, f, '#FCFAF3', (x, y, .03))
-        box(f'cover{s}', (2.2, 3.26, .05), (x + s * 1.11, y, 0), '#3D4FB5', bevel=.015); box(f'under{s}', (2.08, 3.08, .05), (x + s * 1.05, y, .045), '#EFE9DA', bevel=.01)
-    for i in range(11): v = -1.35 + i * .27; tube(f'ring{i}', [(-.1, v, .06), (0, v, .24), (.1, v, .06)], .018, '#8892B8', 4, (x, y, 0), 3)
-    lathe('pencil', [(.0, 0), (.07, .2), (.07, 2.0), (.07, 2.12), (.07, 2.3)], (x - 1.9, y - 1.95, .08), '#F0B65C', 6, (90, 0, 78))
+        gear.slab(f'cover{s}', 2.16, 3.2, .05, .13, (x + s * 1.15, y, 0), '#3146B4', .014, 3, 8)
+        for i in range(8):  # sheets show as fine lines along the edge; the last one lies flat for writing
+            j = 0 if i == 7 else ((i * 37 % 5) - 2) * .004; gear.slab(f'page{s}{i}', 2.02, 3.02, .0168, .09, (x + s * 1.1 + j, y - j, .055 + i * .0172), '#FCFAF3' if i % 2 else '#E4DDCC', .003, 1, 6)
+        for i in range(24): lathe(f'hole{s}{i}', [(.03, 0), (.03, .0015)], (x + s * .18, y - 1.32 + (i // 2) * .24 + (i % 2) * .07, LEAF), '#2A3156', 10)
+    for i in range(24):
+        v = -1.32 + (i // 2) * .24 + (i % 2) * .07; tube(f'ring{i}', [(.18 * math.cos(math.pi * k / 10), v, .15 + .22 * math.sin(math.pi * k / 10)) for k in range(11)], .015, '#C3CADF', 6, (x, y, 0), 1)
+    pencil('pencil', (x - 1.25, y - 2.15, .075), '#F0B65C', 2.3, .075, (90, 0, 97))
+
+def pencil(n, loc, c, L, r, rot):
+    """Tip up along its own axis: rubber, band, six painted sides, cut wood, lead."""
+    for part, prof, col, k in (('r', [(r * .86, 0), (r * .92, .03), (r * .92, .12)], '#E58A8A', 20), ('b', [(r * .98, .12), (r * .98, .26)], '#C3CADF', 20), ('s', [(r, .26), (r, L - .3)], c, 6), ('w', [(r * .97, L - .3), (r * .3, L - .08)], '#E9C79A', 20), ('l', [(r * .3, L - .08), (.004, L)], '#262B48', 20)): lathe('xxp' + n + part, prof, loc, col, k, rot)
 
 def shelf():
     z, x0, x1 = 5.2, 5.6, 13.0; box('shelf', (x1 - x0, 1.35, .18), ((x0 + x1) / 2, 2.7, z), '#B78559', bevel=.03)
-    for x in (x0 + .7, x1 - .7): mesh(f'br{x}', [(-.06, 0, 0), (.06, 0, 0), (.06, -1, 0), (-.06, -1, 0), (-.06, 0, -.8), (.06, 0, -.8)], [(0, 1, 2, 3), (0, 3, 4), (1, 5, 2), (3, 2, 5, 4), (0, 4, 5, 1)], '#262B48', (x, 3.35, z))
+    for x in (x0 + .7, x1 - .7):
+        B = '#46518F'; box(f'bra{x}', (.14, 1.05, .07), (x, 2.84, z - .07), B, bevel=.012); box(f'brl{x}', (.14, .07, .95), (x, 3.27, z - 1.0), B, bevel=.012); tube(f'brd{x}', [(x, 2.45, z - .08), (x, 2.8, z - .45), (x, 3.25, z - .85)], .04, B, 8, res=2)
     x = x0 + .35; r = random.Random(2)
     for i, (n, c) in enumerate(HUES):
         w, h = .42, 1.75 + r.random() * .4; tilt = 0; box(f'bk{i}', (w, 1.05, h), (x + w / 2, 2.62, z + .18), c, (0, tilt, 0), .03); box(f'bkp{i}', (w - .1, .96, .02), (x + w / 2, 2.67, z + .18 + h), '#FBF6EA', bevel=0); x += w + .035
@@ -141,14 +146,12 @@ def clutter():
     for s in (-1, 1):
         lathe(f'ear{s}', [(.46, 0), (.52, .1), (.46, .3), (.26, .36)], (x + s * .72, y, .52), '#3D4FB5', 9, (0, s * 84, 0)); lathe(f'pad{s}', [(.36, -.16), (.46, -.08), (.44, .02)], (x + s * .72, y, .52), N, 9, (0, s * 84, 0))
     tube('band', [(x - .98, y, .7), (x - .9, y, 1.35), (x, y, 1.95), (x + .9, y, 1.35), (x + .98, y, .7)], .085, N, 8)
-    # phone, sticky notes, a college ID on its lanyard
+    # phone and a block of sticky notes
     box('phone', (.75, 1.5, .08), (-3.05, -2.9, 0), N, (0, 0, 14), .03); box('phones', (.67, 1.4, .006), (-3.05, -2.9, .081), '#8DA2F0', (0, 0, 14), 0)
-    for i, c in enumerate(('#F9CF95', '#A9BAFF', '#FCEBD3')): box(f'sticky{i}', (.9, .9, .05), (4.9 + i * .05, -2.7 + i * .04, i * .05), c, (0, 0, 8 - i * 7), 0)
-    box('id', (.85, 1.2, .03), (-1.2, 1.6, .01), '#FFFFFF', (0, 0, -24), .01); box('idh', (.85, .3, .004), (-1.02, 2.0, .041), '#3146B4', (0, 0, -24), 0); box('idp', (.34, .4, .004), (-1.2, 1.62, .041), '#A9BAFF', (0, 0, -24), 0)
-    tube('lanyard', [(-.96, 2.15, .04), (-.5, 2.8, .05), (.4, 2.75, .04), (.55, 2.1, .04), (-.1, 1.9, .05), (-.94, 2.18, .06)], .035, '#D94F4F', 4)
+    for i, c in enumerate(('#A9BAFF', '#FCEBD3', '#FFD27F')): box(f'sticky{i}', (.8, .8, .07), (8.35, 1.35, i * .07), c, (0, 0, -9), 0)
 
 def build():
-    desk(); wall(); window(); outside(); sky(); gear.laptop(); books_flat(); coffee(-2.15, -.9); cup(-10.6, .9); c = lamp(5.15, 1.9); notebook(6.6, -1.0); gear.bench(); tube('usbcable', CABLE, .05, '#262B48', 6); shelf(); planner(); clutter(); lights_string(); return c
+    desk(); wall(); window(); outside(); sky(); gear.laptop(); books_flat(); coffee(-4.3, .1); cup(-10.6, .9); c = lamp(5.6, 2.5); notebook(*BOOK); gear.bench(); box('plugB', (.075, .075, .19), (12.86, -2.06, .28), '#1F2330', bevel=.01); box('plugA', (.26, .13, .075), (4.67, 1.05, .05), '#262B48', bevel=.015); tube('usbcable', CABLE, .05, '#262B48', 6); shelf(); planner(); clutter(); lights_string(); return c
 
 def lights(mood, c):
     if mood == 'night':
