@@ -115,7 +115,8 @@ export function Journey() {
           {(tall || flat) && <p className="now" aria-live="polite">{L.say}</p>}
           <div className="row">{!(tall || flat) ? <button type="button" className="btn next" onClick={() => line(0)}><Play /> Open the lesson</button> : step < LINES.length - 1 ? <button type="button" className="btn next" onClick={() => line(step + 1)}>Next line <ArrowDown /></button> : <button type="button" className="btn next" onClick={() => go(SLIP)}>What if you slip? <ArrowDown /></button>}</div>
         </div>
-        <div className="pic"><Pin room={room} at={A.screen} w={tall ? 640 : 1440} h={tall ? 400 : 900} scenes={[HERO, RUN, END]} lid live={inside} className="ide">
+        <div className="pic"><Pin room={room} at={A.screen} w={tall ? 640 : 1440} h={tall ? 416 : 936} scenes={[HERO, RUN, END]} lid live={inside} className="ide">
+          <div className="mac" aria-hidden="true"><b>Cruxion</b><span>Lesson</span><span>View</span><i /><time>Tue 9:41</time></div>
           <Lesson lines={LINES} step={step} mini={tall} live={inside} onNext={() => line(step + 1)} onBack={() => line(step - 1)} onEnd={() => line(LINES.length - 1)} onDone={() => go(SLIP)} />
         </Pin></div>
       </Scene>
@@ -155,7 +156,7 @@ export function Journey() {
           <div className="row"><a className="btn" href={`${APP}/learn?course=${c.id}`}>Start this one <ArrowRight /></a></div>
         </div>
         <div className="pic spines">
-          {COURSES.map((k, i) => <Pin key={k.id} room={room} at={A.books[i]} w={42} h={200} scenes={[HERO, SHELF, WEEKS, END]} live={scene === SHELF} book={i} className="spine"><button type="button" style={{ background: room ? undefined : k.hue }} aria-pressed={i === book} onClick={() => show(i)} onFocus={() => show(i)} onPointerEnter={(e) => e.pointerType === "mouse" && show(i)}>{k.name}</button></Pin>)}
+          {COURSES.map((k, i) => <Pin key={k.id} room={room} at={A.books[i]} w={42} h={200} scenes={[HERO, SHELF, WEEKS]} live={scene === SHELF} book={i} className="spine"><button type="button" style={{ background: room ? undefined : k.hue }} aria-pressed={i === book} onClick={() => show(i)} onFocus={() => show(i)} onPointerEnter={(e) => e.pointerType === "mouse" && show(i)}>{k.name}</button></Pin>)}
         </div>
       </Scene>
 
@@ -166,7 +167,7 @@ export function Journey() {
           <p className="now" role="status">{off.length ? `${off.map((d) => WEEK[d]).join(", ")} off. ${days.left ? `${days.left} moves to next week.` : "Everything still fits."}` : "Five short sessions. Two days to rest."}</p>
         </div>
         <div className="pic days">
-          {WEEK.map((d, i) => { const t = days.plan[i]; return <Pin key={d} room={room} at={A.days[i]} w={180} h={162} scenes={[HERO, SHELF, WEEKS, END]} live={scene === WEEKS} className="day"><button type="button" aria-pressed={off.includes(i)} onClick={() => setOff((o) => (o.includes(i) ? o.filter((x) => x !== i) : [...o, i].sort()))}><b>{d}</b><span>{off.includes(i) ? "Day off" : t ? t.name : "Rest"}</span>{t && !off.includes(i) && <small>{t.min} min</small>}</button></Pin>; })}
+          {WEEK.map((d, i) => { const t = days.plan[i]; return <Pin key={d} room={room} at={A.days[i]} w={180} h={162} scenes={[HERO, SHELF, WEEKS]} live={scene === WEEKS} className="day"><button type="button" aria-pressed={off.includes(i)} onClick={() => setOff((o) => (o.includes(i) ? o.filter((x) => x !== i) : [...o, i].sort()))}><b>{d}</b><span>{off.includes(i) ? "Day off" : t ? t.name : "Rest"}</span>{t && !off.includes(i) && <small>{t.min} min</small>}</button></Pin>; })}
         </div>
       </Scene>
 
@@ -186,9 +187,9 @@ export function Journey() {
 
       <Scene id="end">
         <div className="tx">
-          <h2>Your desk is ready.</h2>
-          <p>Open a first lesson. No account needed. A phone is enough.</p>
-          <div className="row"><a className={`btn${scene === END ? " next" : ""}`} href={START}>Start free</a><a className="btn line" href={COLLEGES}>For colleges</a></div>
+          <h2>Ready when you are.</h2>
+          <p>Start with one small problem. Crux sees how it goes and picks what comes next. The first lesson needs no account.</p>
+          <div className="row"><a className={`btn${scene === END ? " next" : ""}`} href={START}>Start free</a></div>
         </div>
       </Scene>
     </div>

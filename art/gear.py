@@ -31,28 +31,30 @@ def slab(name, w, d, h, r, loc, col, bevel=.02, seg=3, corner=8, rot=(0, 0, 0)):
     return mesh(name, v, f, col, loc, rot, bevel, seg=seg)
 
 def laptop():
-    x, y = LAP; M = '#AEB6CC'
-    slab('lap_base', 3.7, 2.52, .1, .17, (x, y, .035), M, .022, 4, 10)
-    for i, (a, b) in enumerate(((-1.6, -1), (1.6, -1), (-1.6, 1), (1.6, 1))): lathe(f'lap_foot{i}', [(.09, 0), (.09, .04)], (x + a, y + b, 0), '#1B1E2A', 16)
-    slab('lap_well', 3.2, 1.36, .004, .06, (x, y + .36, .134), '#11131C', .001, 1, 5)
-    slab('lap_pad', 1.36, .8, .004, .06, (x, y - .78, .134), '#A2ABC4', .002, 1, 6); slab('lap_padedge', 1.385, .825, .003, .07, (x, y - .78, .134), '#596079', .001, 1, 6)
+    """A 14 inch MacBook Pro in silver, to its real proportions: 312.6 x 221.2 mm is 3.7 x 2.62 here. No maker's mark."""
+    x, y = LAP; M = '#D4D5D8'; K = '#17181B'; c = y - .05
+    slab('lap_base', 3.7, 2.62, .108, .14, (x, c, .028), M, .02, 5, 12)
+    for i, (a, b) in enumerate(((-1.55, -1.05), (1.55, -1.05), (-1.55, 1.05), (1.55, 1.05))): lathe(f'lap_foot{i}', [(.12, 0), (.12, .034)], (x + a, c + b, 0), K, 24)
+    slab('lap_well', 3.17, 1.375, .003, .05, (x, y + .352, .1345), '#0B0C0E', .001, 1, 6)
+    slab('lap_padedge', 1.575, .955, .002, .062, (x, y - .84, .135), '#8B8D93', .0005, 1, 8); slab('lap_pad', 1.563, .943, .003, .056, (x, y - .84, .135), '#CDCED2', .001, 1, 8)
+    slab('lap_port_scoop', .44, .02, .03, .009, (x, c - 1.304, .112), '#A6A8AE', .004, 1, 5)
     for i, k in enumerate(D['keys']):
-        o = slab(f'lap_key{i}', k['w'] * .1, k['h'] * .1, .026, .022, (x - 1.55 + (k['x'] + k['w'] / 2) * .1, y + 1.0 - (k['y'] + k['h'] / 2) * .1, .137), '#1B1E2A', .007, 2, 3)
+        o = slab(f'lap_key{i}', k['w'] * .1, k['h'] * .1, .02, .026, (x - 1.55 + (k['x'] + k['w'] / 2) * .1, y + 1.012 - (k['y'] + k['h'] / 2) * .1, .137), K, .004, 2, 5)
         if 'uv' in k: art(o, k['uv'], 'z')
-    v, f = [], []  # speaker holes either side of the keys
+    v, f = [], []  # the speaker grilles: fine holes either side of the keys
     for s in (-1, 1):
-        for i in range(3):
-            for j in range(30):
-                X, Y = x + s * (1.67 + i * .035), y + .98 - j * .042; n = len(v); v += [(X + .009 * math.cos(a * math.pi / 3), Y + .009 * math.sin(a * math.pi / 3), .1362) for a in range(6)]; f.append(tuple(range(n, n + 6)))
-    mesh('lap_holes', v, f, '#1B1E2A'); lathe('lap_hinge', [(.045, -1.45), (.045, 1.45)], (HINGE[0], HINGE[1] + .005, HINGE[2] - .012), '#1B1E2A', 16, (0, 90, 0))
-    for i, z in enumerate((.6, .35)): slab(f'lap_port{i}', .1, .035, .004, .016, (x + 1.852, y + z, .085), '#11131C', .001, 1, 5, (0, 90, 90))
+        for i in range(5):
+            for j in range(50):
+                X, Y = x + s * (1.652 + i * .0265), y + 1.0 - j * .0264; n = len(v); v += [(X + .0075 * math.cos(a * math.pi / 3), Y + .0075 * math.sin(a * math.pi / 3), .1368) for a in range(6)]; f.append(tuple(range(n, n + 6)))
+    mesh('lap_holes', v, f, '#3A3C42'); lathe('lap_hinge', [(.04, -1.5), (.04, 1.5)], (HINGE[0], HINGE[1] + .005, HINGE[2] - .014), '#101114', 20, (0, 90, 0))
+    for i, (s, b, w, h) in enumerate(((1, .92, .17, .05), (1, .35, .1, .036), (1, 0, .28, .024), (-1, .95, .2, .045), (-1, .66, .1, .036), (-1, .44, .1, .036), (-1, .22, .045, .045))): slab(f'lap_port{i}', w, h, .003, min(w, h) * .48, (x + s * 1.8495, y + b, .085), '#0B0C0E', .0008, 1, 6, (0, s * 90, 90))
     # the lid is built open; the site closes it about the hinge. t: up along the lid, n: out of the screen
     r = math.radians(-OPEN); lift = lambda t, n: (HINGE[0], HINGE[1] + math.sin(r) * t - math.cos(r) * n, HINGE[2] + math.cos(r) * t + math.sin(r) * n); tip = (90 + OPEN, 0, 0)
-    slab('lid_shell', 3.7, 2.42, .055, .17, lift(1.23, -.056), M, .018, 4, 10, tip); slab('lid_glass', 3.62, 2.34, .005, .13, lift(1.23, 0), '#0B0D16', .002, 1, 10, tip); lathe('lid_cam', [(.02, 0), (.02, .002)], lift(2.34, .005), '#2B3560', 16, tip)
+    slab('lid_shell', 3.7, 2.54, .046, .14, lift(1.28, -.047), M, .014, 5, 12, tip); slab('lid_glass', 3.672, 2.512, .004, .126, lift(1.28, 0), '#060708', .0015, 1, 12, tip); lathe('lid_cam', [(.016, 0), (.016, .002)], lift(2.42, .004), '#26304F', 20, tip)
 
 def screen():
     r = math.radians(-OPEN); f = lambda dx, t: [HINGE[0] + dx, HINGE[1] + math.sin(r) * t - math.cos(r) * .008, HINGE[2] + math.cos(r) * t + math.sin(r) * .008]
-    return [f(-1.72, 2.29), f(1.72, 2.29), f(1.72, .14), f(-1.72, .14)]
+    return [f(-1.785, 2.485), f(1.785, 2.485), f(1.785, .165), f(-1.785, .165)]
 
 GLOSS = {'#2557c9': (.38, 0), '#191c27': (.42, 0), '#c6cedd': (.28, 1), '#d8b25a': (.25, 1), '#c9d1e0': (.25, 1), '#b8c2d6': (.3, 1), '#e3c48e': (.4, 0), '#eef1f7': (.42, 0)}
 def build(prefix, shapes, loc=at, scale=K):

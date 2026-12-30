@@ -5,7 +5,6 @@ html[data-room=on] .cx .world { opacity:1; }
 .cx .sc { position:relative; z-index:1; height:170vh; height:170svh; }
 .cx .sc-hero { height:112vh; height:112svh; z-index:2; }
 .cx .sc-run { height:470vh; height:470svh; } @media (max-aspect-ratio:1/1) { .cx .sc-run { height:330vh; height:330svh; } }
-.cx .sc-end { height:104vh; height:104svh; }
 .cx .stick { position:sticky; top:0; height:100vh; height:100svh; overflow:clip; }
 html[data-room=on] .cx .stick { overflow:visible; }
 .cx .still { position:absolute; inset:0; background:var(--g) center/cover no-repeat; transition:opacity .5s; }
@@ -34,8 +33,7 @@ html[data-room=on] .cx .still { opacity:0; }
 
 /* Words take the side the picture leaves free. */
 .cx .tx { position:absolute; z-index:3; left:5vw; top:50%; transform:translateY(-50%); width:min(540px,31vw); display:grid; gap:16px; justify-items:start; }
-.cx .sc-shelf .tx, .cx .sc-class .tx { left:auto; right:5vw; }
-.cx .sc-end .tx { left:50%; top:112px; transform:translateX(-50%); width:min(560px,90vw); }
+.cx .sc-shelf .tx, .cx .sc-class .tx, .cx .sc-end .tx { left:auto; right:5vw; }
 .cx .tx h1 { font-size:clamp(36px,4.3vw,64px); line-height:1.06; letter-spacing:-.025em; text-wrap:balance; }
 .cx .tx h2 { font-size:clamp(30px,3.2vw,48px); line-height:1.1; letter-spacing:-.02em; text-wrap:balance; }
 .cx .tx p { color:var(--i2); text-wrap:pretty; }
@@ -46,7 +44,7 @@ html[data-room=on] .cx .still { opacity:0; }
 /* The room ends before the words begin: they sit on plain page colour, never on the picture. The engine sets --l, --r and --t as the camera moves. */
 .cx .dim { position:fixed; inset:0; z-index:1; pointer-events:none; display:none; } html[data-room=on] .cx .dim { display:block; }
 .cx .dim i { position:absolute; inset:0; } .cx .dim .l { opacity:var(--l,1); background:linear-gradient(90deg, var(--g) 36%, transparent 49%); } .cx .dim .r { opacity:var(--r,0); background:linear-gradient(270deg, var(--g) 36%, transparent 49%); } .cx .dim .t { opacity:var(--t,0); background:linear-gradient(180deg, var(--g) 26%, transparent 40%); }
-.cx .stick::before { content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(90deg, var(--g) 36%, transparent 49%); } .cx :is(.sc-shelf,.sc-class) .stick::before { transform:scaleX(-1); } .cx .sc-end .stick::before { background:linear-gradient(180deg, var(--g) 26%, transparent 40%); }
+.cx .stick::before { content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(90deg, var(--g) 36%, transparent 49%); } .cx :is(.sc-shelf,.sc-class,.sc-end) .stick::before { transform:scaleX(-1); }
 html[data-room=on] .cx .stick::before { display:none; }
 
 /* Things that lie on the room. */
@@ -69,6 +67,9 @@ html[data-room=on] .cx .say { display:block; position:fixed; left:0; top:0; z-in
 
 /* The lesson on the laptop: the product's own player (look.css, lesson.css and approved.css in the app). */
 .cx .ide { flex:none; overflow:hidden; border-radius:10px; background:var(--g); }
+.cx .mac { display:none; } html[data-room=on] .cx .ide { display:flex; flex-direction:column; border-radius:30px 30px 4px 4px; } html[data-room=on] .cx .ide > .ls { flex:1; min-height:0; height:auto; }
+html[data-room=on] .cx .mac { flex:none; height:3.85%; display:flex; align-items:center; gap:22px; padding:0 34px; position:relative; background:var(--f1); color:var(--ink); font-size:16px; } .cx .mac time { margin-left:auto; }
+.cx .mac i { position:absolute; left:50%; top:0; width:12.4%; height:92%; transform:translateX(-50%); background:#060708; border-radius:0 0 12px 12px; }
 .cx .ls { height:100%; box-sizing:border-box; display:grid; grid-template-columns:60px minmax(0,1fr) 60px; gap:14px; padding:14px; background:var(--g); color:var(--ink); font-size:17px; line-height:1.5; }
 .cx .ls i { font-style:normal; } .cx .ls svg { width:18px; height:18px; }
 .cx .ls-rail { background:var(--w); border-radius:24px; display:flex; flex-direction:column; align-items:center; gap:8px; padding:11px 0; } .cx .ls-rail .sq { width:38px; height:38px; border-radius:12px; background:var(--pl); display:grid; place-items:center; } .cx .ls-rail .end { margin-top:auto; }
@@ -137,12 +138,13 @@ html:not([data-room=on]) .cx .ide { zoom:.5; } html:not([data-room=on]) .cx .pg 
 
 @media (max-aspect-ratio:1/1) {
   .cx .tx, .cx .sc-shelf .tx, .cx .sc-class .tx, .cx .sc-end .tx { left:24px; right:24px; top:84px; transform:none; width:auto; max-width:560px; gap:12px; }
-  .cx .dim .l, .cx .dim .r { opacity:0; } .cx .dim .t, .cx .stick::before, .cx .sc-end .stick::before { opacity:1; transform:none; background:linear-gradient(180deg, var(--g) var(--cut,44%), transparent calc(var(--cut,44%) + 9%)); }
+  .cx .dim .l, .cx .dim .r { opacity:0; } .cx .dim .t, .cx .stick::before { opacity:1; transform:none; background:linear-gradient(0deg, var(--g) 3%, transparent 10%), linear-gradient(180deg, var(--g) var(--cut,44%), transparent calc(var(--cut,44%) + 9%)); }
   .cx .tx h1 { font-size:clamp(34px,9.4vw,60px); } .cx .tx h2 { font-size:clamp(28px,7.4vw,48px); } .cx .tx p { font-size:17px; line-height:1.45; }
   .cx .pic, .cx :is(.sc-shelf) .pic { left:0; right:0; top:46%; }
   .cx .tile { width:52px; height:66px; font-size:34px; } .cx .tiles { gap:4px; padding-bottom:12vh; }
   .cx .sc-run .now { min-height:3.1em; } /* the button must not jump when a line wraps */
   html[data-room=on] .cx .sc-hero .hint { display:none; }
+  html[data-room=on] .cx .ide { border-radius:14px 14px 2px 2px; } .cx .mac > :not(i) { display:none; } .cx .mac i { border-radius:0 0 6px 6px; }
   .cx .hd { padding:0 12px 0 24px; height:64px; gap:8px; } .cx .hd-s { gap:4px; } .cx .hd nav, .cx .hd .btn.in { display:none; } .cx .hd details { display:block; }
   .cx .course { grid-template-columns:104px 1fr; gap:12px; min-height:108px; } .cx .course img { width:104px; } .cx .course p { font-size:15px; }
   .cx .ft { grid-template-columns:1fr 1fr; padding:48px 24px; } .cx .ft > div { grid-column:1/-1; }

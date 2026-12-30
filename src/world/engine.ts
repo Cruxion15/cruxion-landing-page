@@ -45,7 +45,7 @@ void main(){
  vec3 N=normalize(vN), E=normalize(cameraPosition-vP); if(dot(N,E)<0.) N=-N; float nv=max(dot(N,E),0.);
  for(int i=0;i<2;i++){ vec3 d=lampP[i]-vP; float q=dot(d,d); irr+=lampC[i]*max(0.,dot(N,normalize(d))*.75+.25)/(.12+q); }
  if(vF.x>.97) irr*=mix(1.06,1.5,day); // paper
- float lum=dot(irr,vec3(.3,.59,.11)); if(shut>0.&&abs(vP.x-2.7)<1.8&&abs(vP.z+.72)<1.24&&vP.y>.125&&vP.y<.2) irr*=1.-.5*shut;
+ float lum=dot(irr,vec3(.3,.59,.11)); if(shut>0.&&abs(vP.x-2.7)<1.8&&abs(vP.z+.65)<1.31&&vP.y>.125&&vP.y<.2) irr*=1.-.5*shut;
  vec3 F0=mix(vec3(.04),base,metal), F=F0+(max(vec3(1.-r),F0)-F0)*pow(1.-nv,5.);
  vec3 c=base*irr*mix(1.,.38,metal)+look(reflect(-E,N),r)*F*mix(1.-r*.75,1.,metal)*smoothstep(-.12,.5,lum)+vC.rgb*vC.rgb*vC.a*mix(4.,1.5,day)+emit*(.35+.65*base);
  gl_FragColor=vec4(c,1.);
@@ -244,7 +244,7 @@ export class Room {
     const k = this.calm ? (t > 0.4 ? 1 : 0) : ease(clamp((t - 0.22) / 0.4)), d = s.dive, to = V(d.to as XYZ), tan = Math.tan(14 * rad), far = Math.max(d.h / (2 * tan * d.fh), d.w / (2 * tan * (this.W / this.H) * d.fw)), e = d.el * rad;
     return { pos: a.pos.lerp(to.clone().add(new T.Vector3(0, Math.sin(e) * far, Math.cos(e) * far)), k), to: a.to.lerp(to, k), fov: 28, ox: mix(a.ox, 0, k), oy: mix(a.oy, d.oy, k), dive: k };
   }
-  private look = new T.Vector3(); private cut = 0;
+  private veils = [0, 0]; private look = new T.Vector3(); private cut = 0;
   private tick = (time: number, ms: number) => {
     const dt = Math.min(0.05, ms / 1000), gone = scrollY > (this.stops.at(-1)?.b ?? 0) + innerHeight * 1.05; if (gone || document.hidden) return;
     this.y = this.calm || Math.abs(scrollY - this.y) > innerHeight * 6 ? scrollY : mix(this.y, scrollY, 1 - Math.exp(-dt * 9)); if (Math.abs(this.y - scrollY) < 0.3) this.y = scrollY;
@@ -257,6 +257,7 @@ export class Room {
 
     // The page colour closes in on the side where the next words will land, before they arrive.
     const root = this.canvas.parentElement!.style, veil = (k: Shot["side"]) => Math.max(s.side === k ? 1 - ease(clamp((at.u - 0.4) / 0.4)) : 0, n?.side === k ? ease(clamp((at.u - 0.15) / 0.4)) : 0).toFixed(3);
+    this.veils = [+veil("r") * (1 - this.dive), +veil("l")];
     root.setProperty("--l", (+veil("r") * (1 - this.dive)).toFixed(3)); document.documentElement.style.setProperty("--dive", this.dive.toFixed(3)); root.setProperty("--r", veil("l")); root.setProperty("--t", veil("c")); if (this.W < this.H) { this.cut = mix(s.tall?.cut ?? 44, n?.tall?.cut ?? 44, ease(at.u)); root.setProperty("--cut", `${this.cut.toFixed(1)}%`); }
 
     // Crux heads for the next mark a little before the camera gets there.
@@ -296,6 +297,9 @@ export class Room {
       if (on) { const out = p.book === undefined ? 0 : this.pull.value[p.book] * 0.55; pts = p.at.map((v) => this.flat(p.lid ? this.open(v) : out ? this.q.copy(v).setZ(v.z + out).clone() : v)); on = pts.every((x) => x[2] < 1) && pts.some((x) => x[0] > -200 && x[0] < this.W + 200 && x[1] > -200 && x[1] < this.H + 200) && (this.W > this.H || (pts[0][1] + pts[2][1]) / 2 > (this.H * (this.cut + 4)) / 100); }
       if (on !== p.on) { p.on = on; p.el.style.visibility = on ? "visible" : "hidden"; }
       if (on && p.el.classList.contains("pg")) p.el.style.opacity = `${p.scenes.includes(i) ? 1 - clamp(u * 5) : clamp(u * 5 - 4)}`; // the next words arrive where the notebook was
+      else if (on) { // nothing pinned shows through the plain side while the room moves
+        const xs = pts.map((x) => x[0] / this.W); p.el.style.opacity = this.W < this.H ? "1" : `${(1 - Math.max(this.veils[1] * clamp((Math.max(...xs) - 0.53) / 0.08), this.veils[0] * clamp((0.45 - Math.min(...xs)) / 0.08))).toFixed(2)}`;
+      }
       if (on) p.el.style.transform = `matrix3d(${onto(p.w, p.h, pts.map((x) => [x[0], x[1]] as P2)).map((v) => +v.toFixed(7)).join(",")})`;
     }
     for (const t of this.tags) { const on = near(t.scenes) && u < 0.6; if (on !== t.on) { t.on = on; t.el.style.visibility = on ? "visible" : "hidden"; } if (on) { const [x, y] = this.flat(t.at()); t.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; } }
