@@ -1,0 +1,29 @@
+/* One brand for the site, the app, the college pages and email.
+   The values are the app's own (apps/web/src/components/look/look.css); `npm run check:brand` fails if they drift. */
+.cx {
+  --g:#E9EDF9;--w:#FFFFFF;--ink:#171B36;--i2:#434968;--i3:#565D80;--line:#D9DEEE;--pl:#E1E7FF;--peri:#A9BAFF;--apr:#F5BE76;--al:#FCEBD3;--blue:#2C4CC4;--cta:#2F45B8;--ctat:#FFFFFF;--ok:#1E6B47;--wa:#8A5200;--okb:#DCF0E5;--wab:#FBE9CC;--mut:#DCE1F0;--f1:#D3DDFF;--f2:#CBD7FF;--f3:#DDE5FF;--f4:#C7D3FF;--s2:#8DA2F0;--dsa:#3B50C8;--sh:0 1px 0 #D5DBEE, 0 10px 24px -22px #2A3568;
+  --code:#171B3A;
+  --d1:#2E3579;--d2:#394190;--d3:#282E69;--d4:#343C86;
+  background:var(--g);color:var(--ink);color-scheme:light;
+  font-family:var(--font-lexend),system-ui,sans-serif;font-size:18px;font-weight:500;line-height:1.55;font-variant-ligatures:none;
+}
+.cx.dark {
+  --g:#0E1124;--w:#191D38;--ink:#EEF1FF;--i2:#BFC6E6;--i3:#9DA6CE;--line:#2D3359;--pl:#293060;--peri:#7F94EE;--al:#3D3227;--blue:#BCCAFF;--cta:#B6C4FF;--ctat:#12152B;--ok:#7FD3A8;--wa:#F0BE6C;--okb:#1C3B31;--wab:#40321C;--mut:#2D3359;--f1:#202752;--f2:#28306A;--f3:#1C224A;--f4:#2C356F;--s2:#7287E0;--dsa:#8FA3FF;--sh:inset 0 1px 0 #2A3058;
+  --code:#0A0D1E;color-scheme:dark;
+}
+html:has(.cx) { scroll-behavior:auto; }
+body:has(.cx) { background:#E9EDF9; }
+.cx :is(h1,h2,h3) { line-height:1.2; font-weight:600; letter-spacing:-.01em; }
+.cx :focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
+.cx a { color:inherit; }
+.cx .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:4px 16px; border-radius:12px; font:inherit; font-size:17px; font-weight:600; text-decoration:none; background:var(--cta); color:var(--ctat); border:1px solid var(--cta); cursor:pointer; transition:transform 160ms cubic-bezier(.22,1,.36,1); }
+.cx .btn:hover { transform:translateY(-1px); }
+.cx .btn:active { transform:scale(.97); }
+.cx .btn.line { background:var(--w); color:var(--ink); border-color:var(--line); }
+/* The one thing to press next. Never two on a screen. */
+.cx .next { position:relative; }
+.cx .next::after { content:""; position:absolute; inset:-6px; border-radius:inherit; border:3px solid var(--apr); pointer-events:none; animation:cx-next 1.8s ease-in-out infinite; }
+@keyframes cx-next { 0%,100% { opacity:.35; transform:scale(1); } 50% { opacity:1; transform:scale(1.015); } }
+.cx .fx { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.cx .word { font-size:23px; font-weight:600; letter-spacing:-.01em; text-decoration:none; }
+@media (prefers-reduced-motion:reduce) { .cx .next::after { animation:none; opacity:1; } }

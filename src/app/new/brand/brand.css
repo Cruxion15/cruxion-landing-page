@@ -1,0 +1,14 @@
+.bd { padding-bottom:64px; }
+.bd > section:not(.bd-top) { max-width:1080px; margin:0 auto; padding:48px 24px 0; }
+.bd-top { position:relative; overflow:hidden; } .bd-top > div { position:relative; max-width:1080px; margin:0 auto; padding:160px 24px 80px; } .bd-top p { margin-top:12px; font-size:20px; color:var(--i2); }
+.bd h2 { font-size:28px; } .bd section > p { margin-top:8px; color:var(--i2); }
+.bd-two { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px; }
+.bd-mark { min-height:auto; height:160px; display:grid; place-items:center; border-radius:24px; background:var(--w); } .bd-mark .word { font-size:44px; }
+.bd-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:16px; margin-top:16px; } .bd-grid.six { grid-template-columns:repeat(6,minmax(0,1fr)); gap:24px 16px; }
+.bd-grid b, .bd-grid small { display:block; } .bd-grid b { margin-top:8px; font-weight:600; } .bd-grid small { font-size:15px; line-height:1.4; color:var(--i2); }
+.bd-sw { display:block; height:96px; border-radius:16px; border:1px solid var(--line); }
+.bd .bd-type { font-size:clamp(32px,5vw,56px); line-height:1.2; font-weight:600; letter-spacing:-.02em; color:var(--ink); margin-top:12px; } .bd .mono { font-family:var(--font-jetbrains),monospace; font-weight:500; font-size:clamp(24px,3.8vw,44px); }
+.bd-facet { position:relative; height:200px; border-radius:24px; overflow:hidden; }
+.bd-rules { margin:16px 0 0; padding:0; list-style:none; columns:2; gap:32px; } .bd-rules li { break-inside:avoid; padding:12px 0; border-top:1px solid var(--line); }
+.bd-places { margin:16px 0 24px; } .bd-places > div { display:grid; grid-template-columns:220px 1fr; gap:16px; padding:12px 0; border-top:1px solid var(--line); } .bd-places dt { font-weight:600; } .bd-places dd { margin:0; color:var(--i2); }
+@media (max-width:899px) { .bd-grid, .bd-grid.six { grid-template-columns:repeat(2,minmax(0,1fr)); } .bd-two { grid-template-columns:1fr; } .bd-rules { columns:1; } .bd-places > div { grid-template-columns:1fr; gap:4px; } .bd-top > div { padding-top:112px; padding-bottom:48px; } }

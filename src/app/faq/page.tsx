@@ -1,92 +1,54 @@
 import type { Metadata } from "next";
-import V2Nav from "@/components/v2/V2Nav";
-import Footer from "@/components/Footer";
+import "@/brand/tokens.css";
+import "../home/home.css";
+import "../home/pages.css";
+import { fontVars } from "@/brand/fonts";
+import { Foot } from "../home/Foot";
+import { Frame } from "../home/Frame";
+import { START } from "../new/links";
 
-export const metadata: Metadata = {
-  title: "FAQ | Cruxion",
-  description:
-    "Answers on how Cruxion makes an engineering college AI-native: what Understanding Verification is, which tracks it covers, and how a pilot starts.",
-  alternates: {
-    canonical: "https://cruxion.in/faq",
-  },
-};
+export const metadata: Metadata = { title: "Questions | Cruxion", description: "Short answers about Cruxion: who it is for, what you can learn, how Crux helps, and how a college begins.", alternates: { canonical: "https://cruxion.in/faq" } };
 
-const faqs = [
-  {
-    q: "What does it mean for an engineering college to be \"AI-native\"?",
-    a: "An AI-native engineering college teaches students to build with AI from semester one, and verifies that they actually understand what they built, instead of treating AI as something to detect and penalize or as an elective bolted on in the final year. Cruxion is built around that idea: students build with AI assistance, then an AI mentor verifies real understanding before the work counts.",
-  },
-  {
-    q: "What is Understanding Verification, and why does it matter?",
-    a: "Understanding Verification is Cruxion's core feature. Most platforms check whether a student's code ran. Cruxion checks whether the student understood it. After code passes, a Socratic AI mentor asks three follow-up questions that reference the student's own variable names and their own specific approach. A student who copied a solution, or had AI generate it without understanding it, cannot answer these.",
-  },
-  {
-    q: "Which departments and branches does Cruxion support?",
-    a: "Two tracks: a CS/ISE/AIML track covering system design and cloud engineering on AWS, GCP, and Azure, and an EC/ECE/EEE hardware track covering embedded systems and IoT on Arduino. Both run on the same three-tier structure, Apprentice, Engineer, Architect, with the same Understanding Verification model.",
-  },
-  {
-    q: "Does using Cruxion mean more work for faculty?",
-    a: "The opposite is the intent. Faculty get progressive hint trees they curate, so guidance reflects where their own students actually get stuck, AST-based plagiarism detection that flags structurally similar submissions for review rather than auto-penalizing, and one-click marks export in department format. It's built to reduce manual grading, not add a parallel process.",
-  },
-  {
-    q: "What do students do day-to-day?",
-    a: "Students work through curriculum nodes on a progress map that unlock as their Understanding Score crosses a threshold, earn points and streaks for daily practice from semester one, and compete on section leaderboards. Cruxion Pulse extends this into a daily-engagement layer, so practice doesn't drop off between classes.",
-  },
-  {
-    q: "Is this the same as giving students ChatGPT Edu, GitHub Copilot, or cloud-vendor AI credits?",
-    a: "No. Those give students access to AI tools but don't verify how the tools were used or whether the student understood the output. Cruxion assumes students will use AI to build, that's the point, and adds the verification layer on top: Understanding Verification confirms comprehension after the fact, independent of which AI tool a student used to get there.",
-  },
-  {
-    q: "How does a pilot work?",
-    a: "Pilots are scoped per college and department, starting small so faculty and students can see the platform in real use before expanding it. Request a pilot from the homepage to start the conversation.",
-  },
+const FAQ: [string, [string, string][]][] = [
+  ["For students", [
+    ["Who is Cruxion for?", "Engineering students, from the first year to placements. You can start from zero."],
+    ["What can I learn?", "Python, C, DSA, SQL, System Design, AI Engineering, Arduino, Basic Electrical, Aptitude and interview questions."],
+    ["Is it free?", "You can start free. Some lessons need an invite."],
+    ["Do I need a laptop or a kit?", "A laptop or a phone is enough. The Arduino bench runs in your browser, so you do not need a kit."],
+    ["What does Crux do?", "Crux sits beside you in every lesson. Crux gives a hint when you are stuck, writes your slips in your notebook, and helps you plan your week."],
+    ["How is this different from asking an AI for the answer?", "An answer is easy to copy and easy to forget. Here you work it out first. Crux helps with the next step and then checks that you understood it."],
+  ]],
+  ["For colleges", [
+    ["What does our college get?", "Your students practise coding, aptitude, SQL and electronics, then take a test like a real placement drive. You see who is ready and who still needs help."],
+    ["How do you know a student really understood?", "When the code passes, Crux asks about the lines the student wrote. Their own explanation is part of the result."],
+    ["Is it more work for teachers?", "It is built to be less. Tests are checked for you, code that looks alike is marked for a teacher to review, and marks can be exported."],
+    ["How do we begin?", "With one section. Tell us where you teach, and we will set it up with you."],
+  ]],
 ];
 
-const faqJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: faqs.map((item) => ({
-    "@type": "Question",
-    name: item.q,
-    acceptedAnswer: {
-      "@type": "Answer",
-      text: item.a,
-    },
-  })),
-};
+const jsonLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.flatMap(([, l]) => l).map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) };
 
-export default function FAQPage() {
+export default function Page() {
   return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-      />
-      <V2Nav />
-      <main className="bg-surface-bg text-text-primary">
-        <div className="mx-auto max-w-3xl px-4 py-28 sm:px-6 lg:px-8">
-          <h1 className="text-4xl font-extrabold tracking-tight text-text-primary sm:text-5xl">
-            Frequently asked questions
-          </h1>
-          <p className="mt-4 text-base leading-relaxed text-text-secondary">
-            Direct answers on how Cruxion makes an engineering college
-            AI-native, what the platform actually does, and how a pilot
-            starts.
-          </p>
-
-          <div className="mt-14 space-y-10">
-            {faqs.map((item) => (
-              <section key={item.q} className="border-b border-border-subtle pb-10">
-                <h2 className="text-lg font-bold text-text-primary">{item.q}</h2>
-                <p className="mt-3 text-sm leading-relaxed text-text-secondary">
-                  {item.a}
-                </p>
-              </section>
-            ))}
-          </div>
-        </div>
+    <Frame fonts={fontVars}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <main className="pp slim">
+        <h1>Good questions.</h1>
+        <p className="lead">Short answers. If yours is not here, write to <a href="mailto:support@cruxion.in">support@cruxion.in</a>.</p>
+        {FAQ.map(([t, l], g) => (
+          <section className="qa" key={t}>
+            <h2>{t}</h2>
+            <div>{l.map(([q, a], i) => <details key={q} open={!g && !i}><summary>{q}</summary><p>{a}</p></details>)}</div>
+          </section>
+        ))}
+        <section className="band">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/crux27/crux-laptop.svg" alt="" width={112} height={112} />
+          <div><h2>The best answer is a lesson.</h2><p>Try one and see how it feels.</p></div>
+          <a className="btn" href={START}>Start free</a>
+        </section>
       </main>
-      <Footer />
-    </>
+      <Foot />
+    </Frame>
   );
 }

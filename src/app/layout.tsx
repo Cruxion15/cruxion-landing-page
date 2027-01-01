@@ -21,30 +21,12 @@ export const metadata: Metadata = {
     shortcut: "/cruxion-logo.png",
     apple: "/cruxion-logo.png",
   },
-  title: "Cruxion: Engineering outcome infrastructure",
-  description:
-    "Cruxion is an AI-native engineering education platform for CS and EC students. Structured skill tracks from embedded systems to cloud engineering on AWS, GCP, and Azure, with Socratic AI mentorship and verified outcomes employers look for.",
-  keywords: [
-    "Cruxion",
-    "engineering education platform",
-    "AI mentor for engineering students",
-    "cloud engineering track",
-    "embedded systems education",
-    "AWS GCP Azure for students",
-    "CS and EC skill tracks",
-    "understanding verification",
-    "Apprentice Engineer Architect",
-    "Arduino IoT education",
-    "placement-ready engineers",
-    "engineering college platform",
-    "Crucible by Cruxion",
-    "hardware software engineering",
-  ],
+  title: "Cruxion: the placement buddy who knows you",
+  description: "Crux remembers what you can solve and where you slip, then gives you the right next step. Coding and electronics for engineering students.",
   authors: [{ name: "Cruxion", url: "https://cruxion.in" }],
   openGraph: {
-    title: "Cruxion: Engineering outcome infrastructure",
-    description:
-      "AI-native platform for CS and EC engineering students. Cloud, embedded systems, IoT: structured skill tracks with verified outcomes. Apprentice to Engineer to Architect.",
+    title: "Cruxion: the placement buddy who knows you",
+    description: "Crux remembers what you can solve and where you slip, then gives you the right next step. Coding and electronics for engineering students.",
     url: "https://cruxion.in",
     siteName: "Cruxion",
     type: "website",
@@ -52,9 +34,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Cruxion: Engineering outcome infrastructure",
-    description:
-      "AI-native platform for CS and EC engineering students. Cloud, embedded systems, IoT: structured skill tracks with verified outcomes. Apprentice to Engineer to Architect.",
+    title: "Cruxion: the placement buddy who knows you",
+    description: "Crux remembers what you can solve and where you slip, then gives you the right next step. Coding and electronics for engineering students.",
   },
   robots: {
     index: true,
@@ -78,29 +59,14 @@ const jsonLd = {
   name: "Cruxion",
   url: "https://cruxion.in",
   logo: "https://cruxion.in/cruxion-logo.png",
-  description:
-    "Cruxion is an AI-native engineering education platform that takes CS and EC students from classroom to industry-ready. Structured skill tracks, from system design to cloud engineering on AWS, GCP, and Azure, and from embedded systems to IoT on Arduino, with Socratic AI mentorship and verified outcomes.",
+  description: "Crux remembers what you can solve and where you slip, then gives you the right next step. Coding and electronics for engineering students.",
   foundingLocation: "India",
   applicationCategory: "EducationalApplication",
   audience: {
     "@type": "EducationalAudience",
     educationalRole: "student",
-    audienceType: "Engineering students: CS, ECE, AI/ML, IoT, Embedded Systems",
+    audienceType: "Engineering students",
   },
-  offers: [
-    {
-      "@type": "Course",
-      name: "CS · Software Engineering Track",
-      description: "Apprentice → Engineer → Architect. System design, cloud engineering on AWS/GCP/Azure, AI-mentored assignments with verified understanding.",
-      provider: { "@type": "Organization", name: "Cruxion" },
-    },
-    {
-      "@type": "Course",
-      name: "EC · Hardware Engineering Track",
-      description: "Circuits to Embedded Systems to IoT. Arduino, MQTT, AWS IoT Core, from wiring LEDs to live cloud dashboards.",
-      provider: { "@type": "Organization", name: "Cruxion" },
-    },
-  ],
   sameAs: [
     "https://www.linkedin.com/company/cruxion/",
     "https://app.cruxion.in",

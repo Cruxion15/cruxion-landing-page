@@ -1,0 +1,13 @@
+import assert from "node:assert"; import { NUMS, apply, current, onto, pairs, pop, place, run } from "../src/world/math.ts";
+const q: [number, number][] = [[10, 20], [300, 50], [280, 260], [30, 200]], m = onto(640, 400, q);
+([[0, 0], [640, 0], [640, 400], [0, 400]] as const).forEach(([x, y], i) => apply(m, x, y).forEach((v, k) => assert(Math.abs(v - q[i][k]) < 1e-6)));
+const s = [{ a: 0, b: 100 }, { a: 900, b: 1900 }];
+assert.deepEqual(place(500, s), { i: 0, t: 1, u: 0.5 }); assert.deepEqual(place(1400, s), { i: 1, t: 0.5, u: 0 });
+let n = 0; NUMS.forEach((a, i) => NUMS.slice(i + 1).forEach((b) => { if (pairs(a, b)) n++; })); assert.equal(n, 1, "exactly one answer");
+const last = run().at(-1)!; assert.equal(last.line, 5); assert.deepEqual(last.pair, [2, 4]); assert.equal(current(220), 13.6);
+assert.equal(pop(0), 0); assert.equal(pop(1), 1);
+console.log("World checks pass");
+import { layWeek } from "../src/app/home/week.ts";
+const names = (o: number[]) => layWeek(o).plan.map((t) => t?.name[0] ?? "-").join("");
+assert.equal(names([]), "TR-WVF-"); assert.equal(names([3]), "TR--WVF"); assert.equal(layWeek([3]).left, 0); assert.equal(layWeek([3, 4]).left, 1);
+console.log("Week checks pass");
