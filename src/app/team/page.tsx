@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Team | Cruxion", description: "Meet 
 
 const TEAM = [
   { id: "harsha", name: "Harsha B R", role: "Founder", link: "https://www.linkedin.com/in/brharsha/", wall: ["#F7D9A8", "#F9E0B8", "#F5D298", "#FBE7C8"] },
-  { id: "sujan", name: "Sujan Suresh", role: "Faculty Engagement Lead, EC", link: "https://www.linkedin.com/in/sujan-suresh-612165257", wall: ["#A9BBF2", "#B6C5F6", "#9FB2EE", "#C2CFF9"] },
+  { id: "sujan", name: "Sujan Suresh", role: "Electronics and Communications Head", link: "https://www.linkedin.com/in/sujan-suresh-612165257", wall: ["#A9BBF2", "#B6C5F6", "#9FB2EE", "#C2CFF9"] },
   { id: "visalakshi", name: "Visalakshi P L", role: "Campus Head, CSE and allied branches", link: "https://www.linkedin.com/in/pl-visalakshi-profile", wall: ["#E9BFD3", "#EFCBDB", "#E4B3CA", "#F3D7E3"] },
   { id: "haswanth", name: "Haswanth M", role: "Curriculum Integration Lead, EC", link: "https://www.linkedin.com/in/haswanth-m-271252259", wall: ["#C7B9EE", "#D1C5F2", "#BDADE9", "#DBD1F6"] },
 ];
