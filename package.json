@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/fix-next-font.mjs && next build",
     "start": "next start",
     "lint": "next lint",
     "check:aeo": "node scripts/check-aeo-citations.mjs",
