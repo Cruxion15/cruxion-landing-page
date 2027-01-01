@@ -8,7 +8,7 @@ const nextConfig = {
       // page; keep links already shared from that week working.
       { source: "/students", destination: "/", permanent: true },
       // Pages that went away with the old design. Temporary, so any of them can come back.
-      ...[["/home", "/"], ["/v2", "/"], ["/pricing", "/"], ["/cs-track", "/"], ["/ec-track", "/"], ["/cruxion-pulse", "/"], ["/glossary", "/faq"], ["/understanding-verification", "/faq"], ["/ai-native-curriculum", "/college"]].map(([source, destination]) => ({ source, destination, permanent: false })),
+      ...[["/home", "/"], ["/v2", "/"], ["/new", "/"], ["/new/brand", "/"], ["/pricing", "/"], ["/cs-track", "/"], ["/ec-track", "/"], ["/cruxion-pulse", "/"], ["/glossary", "/faq"], ["/understanding-verification", "/faq"], ["/ai-native-curriculum", "/college"]].map(([source, destination]) => ({ source, destination, permanent: false })),
       {
         // Certificate verification lives in the platform app, but its URL is
         // printed on certificates and scanned by people who have never heard
